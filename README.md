@@ -113,6 +113,16 @@ catálogo común. No puede ver los datos de otros alumnos ni modificar nada.
 
 ---
 
+## Respaldos
+
+Supabase no hace respaldos automáticos en el plan gratuito. El sistema te avisa
+en **Ajustes** cuando pasaron más de 7 días sin bajar uno, y el botón
+**Descargar respaldo completo** te deja un archivo `.json` con todo: alumnos,
+cobros, gastos, asistencias, clases, ejercicios y rutinas.
+
+Guardalo donde tengas tus cosas importantes. Es lo único que te salva si alguien
+borra algo por error.
+
 ## Detalles a tener en cuenta
 
 El plan gratuito de Supabase **pausa los proyectos después de una semana sin

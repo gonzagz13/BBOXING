@@ -125,7 +125,12 @@ function ir(id){
   window.scrollTo(0,0);
 }
 document.addEventListener("click",function(e){var g=e.target.closest("[data-go]");if(g)ir(g.dataset.go)});
-window.addEventListener("hashchange",function(){ir(location.hash.slice(1)||"panel")});
+function vistaDelHash(){
+  var h=location.hash.slice(1);
+  if(!h||h.indexOf("=")>-1||h.indexOf("access_token")>-1)return "";
+  return h;
+}
+window.addEventListener("hashchange",function(){ir(vistaDelHash()||"panel")});
 
 /* ===================== hoja modal ===================== */
 function abrirHoja(titulo,contenido,onOk,okTxt){
@@ -304,7 +309,7 @@ function renderPanel(){
   var h=hoyISO();
   ponerNumero($("#kAsis"),S.asistencias.filter(function(a){return a.fecha===h}).length);
   var m=mesISO();
-  ponerNumero($("#kCaja"),S.pagos.filter(function(p){return String(p.fecha||"").slice(0,7)===m}).reduce(function(a,p){return a+(Number(p.monto)||0)},0),money);
+  ponerNumero($("#kCaja"),S.pagos.filter(function(p){return vale(p)&&String(p.fecha||"").slice(0,7)===m}).reduce(function(a,p){return a+(Number(p.monto)||0)},0),money);
   var esp=S.rol==="admin"?esperando():0;
   var dn=$("#demoNota");
   if(esp)dn.textContent=esp===1?"1 cuenta esperando que la habilites en Accesos."
@@ -558,8 +563,8 @@ function renderTurno(){
   }
   box.appendChild(hd);
   if(t){
-    var ps=S.pagos.filter(function(p){return p.turnoId===t.id});
-    var gs=S.gastos.filter(function(g){return g.turnoId===t.id});
+    var ps=S.pagos.filter(function(p){return p.turnoId===t.id&&vale(p)});
+    var gs=S.gastos.filter(function(g){return g.turnoId===t.id&&vale(g)});
     var porMedio={};
     ps.forEach(function(p){porMedio[p.metodo||"Otro"]=(porMedio[p.metodo||"Otro"]||0)+(Number(p.monto)||0)});
     var cont=el("div");cont.style.marginTop="11px";
@@ -591,8 +596,8 @@ function abrirTurno(){
 }
 function cerrarTurno(){
   var t=turnoAbierto();if(!t)return;
-  var ps=S.pagos.filter(function(p){return p.turnoId===t.id});
-  var gs=S.gastos.filter(function(g){return g.turnoId===t.id});
+  var ps=S.pagos.filter(function(p){return p.turnoId===t.id&&vale(p)});
+  var gs=S.gastos.filter(function(g){return g.turnoId===t.id&&vale(g)});
   var tot=ps.reduce(function(a,p){return a+(Number(p.monto)||0)},0);
   var gto=gs.reduce(function(a,g){return a+(Number(g.monto)||0)},0);
   var esperado=(Number(t.montoInicial)||0)+tot-gto;
@@ -613,8 +618,8 @@ function renderCaja(){
   var m=$("#mesCaja").value||mesISO();
   var ps=S.pagos.filter(function(p){return String(p.fecha||"").slice(0,7)===m});
   var gs=S.gastos.filter(function(g){return String(g.fecha||"").slice(0,7)===m});
-  var inn=ps.reduce(function(a,p){return a+(Number(p.monto)||0)},0);
-  var out=gs.reduce(function(a,g){return a+(Number(g.monto)||0)},0);
+  var inn=ps.filter(vale).reduce(function(a,p){return a+(Number(p.monto)||0)},0);
+  var out=gs.filter(vale).reduce(function(a,g){return a+(Number(g.monto)||0)},0);
   ponerNumero($("#tIn"),inn,money);ponerNumero($("#tOut"),out,money);ponerNumero($("#tNet"),inn-out,money);
   var ul=$("#listaMov");ul.innerHTML="";
   var movs=ps.map(function(p){return {t:"in",o:p}}).concat(gs.map(function(g){return {t:"out",o:g}}))
@@ -622,14 +627,40 @@ function renderCaja(){
   if(!movs.length){ul.appendChild(el("li","empty","Sin movimientos este mes"));return}
   movs.slice(0,80).forEach(function(mv){
     var o=mv.o,li=el("li"),g=el("div","grow");
-    g.appendChild(el("div","nm",mv.t==="in"?(o.nombre||"Cobro"):(o.concepto||"Gasto")));
-    g.appendChild(el("div","sub",fmtFecha(o.fecha)+(o.metodo?" · "+o.metodo:"")+(o.cajero?" · "+o.cajero:"")));
+    var nulo=!vale(o);
+    if(nulo)li.style.opacity=".55";
+    var tit=el("div","nm",mv.t==="in"?(o.nombre||"Cobro"):(o.concepto||"Gasto"));
+    if(nulo)tit.style.textDecoration="line-through";
+    g.appendChild(tit);
+    var det=fmtFecha(o.fecha)+(o.metodo?" · "+o.metodo:"")+(o.cajero?" · "+o.cajero:"");
+    if(nulo)det+=" · ANULADO por "+(o.anuladoPor||"alguien")+(o.anuladoEl?" el "+fmtFecha(o.anuladoEl):"");
+    g.appendChild(el("div","sub",det));
     li.appendChild(g);
-    li.appendChild(el("div","mt "+(mv.t==="in"?"in":"out"),(mv.t==="in"?"+":"−")+money(o.monto)));
-    if(S.puedeEscribir){var x=el("button","btn g sm","×");x.setAttribute("aria-label","Borrar");x.onclick=function(){borrar(mv.t==="in"?"pagos":"gastos",o.id)};li.appendChild(x)}
+    var imp=el("div","mt "+(mv.t==="in"?"in":"out"),(mv.t==="in"?"+":"−")+money(o.monto));
+    if(nulo)imp.style.textDecoration="line-through";
+    li.appendChild(imp);
+    if(S.puedeEscribir&&!nulo){
+      var x=el("button","btn g sm","Anular");
+      x.onclick=function(){anularMovimiento(mv.t==="in"?"pagos":"gastos",o)};
+      li.appendChild(x);
+    }
     ul.appendChild(li);
   });
 }
+/* Un movimiento de caja no se borra: se anula y queda el rastro de quién
+   y cuándo. Con recepción manejando efectivo, esto es lo que te cubre. */
+function vale(o){return !o.anulado}
+function anularMovimiento(coll,o){
+  var quien=(sesion&&sesion.user&&sesion.user.email)||"el sistema";
+  confirmar("Anular movimiento",
+    "El movimiento deja de contar en los totales pero queda a la vista, con el registro de quién lo anuló. No se borra: así nadie puede hacer desaparecer un cobro sin dejar rastro.",
+    function(){
+      var n={};for(var k in o)if(k!=="id")n[k]=o[k];
+      n.anulado=true;n.anuladoPor=quien;n.anuladoEl=hoyISO();
+      guardar(coll,o.id,n).then(function(ok){if(ok)toast("Movimiento anulado")});
+    });
+}
+
 function formPago(s){
   var opts=S.socios.filter(function(x){return x.activo!==false}).sort(function(a,b){return norm(a.nombre)<norm(b.nombre)?-1:1})
     .map(function(x){return {v:x.id,t:x.nombre+" (N° "+(x.nro||"—")+")"}});
@@ -1583,14 +1614,45 @@ function formProfe(p){
   });
 }
 $("#btnNuevoProfe").onclick=function(){if(!necesitaEscritura())formProfe()};
+/* El plan gratuito de Supabase no hace respaldos solo, así que el sistema
+   insiste hasta que bajes uno. Guardamos la fecha del último en este
+   navegador, no en la base: es un recordatorio, no un dato del gimnasio. */
+function ultimoRespaldo(){
+  try{return localStorage.getItem("bbox_respaldo")||""}catch(e){return ""}
+}
+function marcarRespaldo(){
+  try{localStorage.setItem("bbox_respaldo",hoyISO())}catch(e){}
+  renderAvisoRespaldo();
+}
+function diasSinRespaldo(){
+  var u=ultimoRespaldo();
+  if(!u)return 999;
+  var d=diasHasta(u);
+  return d===null?999:Math.abs(d);
+}
+function renderAvisoRespaldo(){
+  var n=$("#avisoResp");if(!n)return;
+  n.innerHTML="";
+  var d=diasSinRespaldo();
+  if(d<7)return;
+  var c=el("div","aviso");
+  c.appendChild(el("b",null,d>=999?"Nunca bajaste un respaldo. ":"Hace "+d+" días que no bajás un respaldo. "));
+  c.appendChild(document.createTextNode("Supabase no los hace solo en el plan gratuito: si se borra algo, no hay vuelta atrás. Bajá uno ahora y guardalo donde tengas tus cosas importantes."));
+  n.appendChild(c);
+}
 $("#btnExport").onclick=function(){
-  var data={exportado:new Date().toISOString(),alumnos:S.socios,pagos:S.pagos,gastos:S.gastos,
-    asistencias:S.asistencias,clases:S.clases,servicios:S.planes,profes:S.profes,turnos:S.turnos,
-    ejercicios:S.ejercicios,rutinas:S.rutinas,asignaciones:S.asignaciones,combos:S.combos};
-  var txt=JSON.stringify(data,null,2);
-  if(navigator.clipboard&&navigator.clipboard.writeText)
-    navigator.clipboard.writeText(txt).then(function(){toast("Respaldo copiado")},function(){toast("No se pudo copiar")});
-  else toast("El navegador no permite copiar acá");
+  var data={gimnasio:"BBOXING",exportado:new Date().toISOString(),
+    alumnos:S.socios,pagos:S.pagos,gastos:S.gastos,asistencias:S.asisDocs,clases:S.clases,
+    servicios:S.planes,profes:S.profes,turnos:S.turnos,ejercicios:S.ejercicios,
+    rutinas:S.rutinas,asignaciones:S.asignaciones,combos:S.combos};
+  try{
+    var url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+    var a=document.createElement("a");a.href=url;a.download="respaldo-bboxing-"+hoyISO()+".json";
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url)},4000);
+    marcarRespaldo();
+    toast("Respaldo descargado");
+  }catch(e){toast("No se pudo descargar el respaldo")}
 };
 $("#btnLimpiar").onclick=function(){
   if(necesitaEscritura())return;
@@ -1713,7 +1775,7 @@ function renderDiag(){
 /* ===================== ARRANQUE ===================== */
 function renderTodo(){
   renderPanel();renderAlumnos();renderAsis();renderClases();renderCaja();
-  renderPlanes();renderProfes();renderCombos();renderEjercicios();renderRutinas();renderMiRutina();renderAccesos();renderDiag();
+  renderPlanes();renderProfes();renderCombos();renderEjercicios();renderRutinas();renderMiRutina();renderAccesos();renderAvisoRespaldo();renderDiag();
 }
 function pintarQuien(){
   var txt=S.rol==="admin"?"Administración":S.rol==="staff"?"Recepción / profe":S.rol==="alumno"?"Alumno":"Visitante";
@@ -1726,7 +1788,7 @@ function pintarQuien(){
 }
 $("#hoyTxt").textContent=new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
 renderDiasNav();pintarCfg();notaVoz();construirNav();pintarQuien();pintarDni();
-ir(location.hash.slice(1)||"panel");
+ir(vistaDelHash()||"panel");
 
 renderTodo();
 
@@ -1734,6 +1796,7 @@ renderTodo();
 function mostrarLogin(sub){
   $("#app").hidden=true;
   $("#login").classList.add("on");
+  modoIngreso();
   if(sub)$("#loginSub").textContent=sub;
 }
 function ocultarLogin(){
@@ -1741,6 +1804,17 @@ function ocultarLogin(){
   $("#app").hidden=false;
 }
 function errLogin(t){$("#loginErr").textContent=t||""}
+function modoIngreso(){
+  $("#loginForm").hidden=false;$("#nuevaPassForm").hidden=true;
+  $("#altCrear").hidden=false;$("#altOlvide").hidden=false;
+}
+function modoNuevaPass(){
+  $("#login").classList.add("on");$("#app").hidden=true;
+  $("#loginForm").hidden=true;$("#nuevaPassForm").hidden=false;
+  $("#altCrear").hidden=true;$("#altOlvide").hidden=true;
+  $("#loginSub").textContent="Elegí tu nueva contraseña";
+  errLogin("");
+}
 
 function aplicarPerfil(p){
   perfil=p||null;
@@ -1750,7 +1824,7 @@ function aplicarPerfil(p){
   S.alumnoId=(p&&p.alumno_id)||null;
   if(!S.puedeEscribir&&S.alumnoId)miAlumno=S.alumnoId;
   pintarQuien();construirNav();
-  ir(location.hash.slice(1)||(S.puedeEscribir?"panel":"entrenar"));
+  ir(vistaDelHash()||(S.puedeEscribir?"panel":"entrenar"));
 }
 
 function entrar(ses){
@@ -1806,6 +1880,33 @@ function salir(){
     });
   });
 
+  /* el correo de recuperación vuelve a esta misma página */
+  $("#loginOlvide").onclick=function(){
+    errLogin("");
+    var mail=$("#loginMail").value.trim();
+    if(!mail){errLogin("Escribí tu correo arriba y volvé a tocar acá");return}
+    var vuelta=location.origin+location.pathname;
+    sb.auth.resetPasswordForEmail(mail,{redirectTo:vuelta}).then(function(r){
+      if(r.error){errLogin(traducirError(r.error.message));return}
+      errLogin("");
+      $("#loginSub").textContent="Te mandamos un correo a "+mail+". Abrí el enlace y elegí tu nueva contraseña.";
+    },function(){errLogin("No se pudo enviar el correo. Revisá tu internet.")});
+  };
+
+  $("#nuevaPassForm").addEventListener("submit",function(ev){
+    ev.preventDefault();errLogin("");
+    var a=$("#pass1").value,b=$("#pass2").value;
+    if(a.length<6){errLogin("La contraseña necesita al menos 6 caracteres");return}
+    if(a!==b){errLogin("Las dos contraseñas no coinciden");return}
+    sb.auth.updateUser({password:a}).then(function(r){
+      if(r.error){errLogin(traducirError(r.error.message));return}
+      $("#pass1").value="";$("#pass2").value="";
+      modoIngreso();
+      $("#loginSub").textContent="Contraseña cambiada. Entrá con la nueva.";
+      sb.auth.getSession().then(function(s){if(s.data&&s.data.session)entrar(s.data.session)});
+    },function(){errLogin("No se pudo guardar la contraseña")});
+  });
+
   $("#loginCrear").onclick=function(){
     errLogin("");
     var mail=$("#loginMail").value.trim(),pass=$("#loginPass").value;
@@ -1819,12 +1920,30 @@ function salir(){
 
   $("#btnSalir").onclick=salir;
 
+  $("#btnPass").onclick=function(){
+    var box=el("div");
+    var f1=campo("Nueva contraseña","input",{type:"password",minlength:"6",autocomplete:"new-password"},"");
+    var f2=campo("Repetila","input",{type:"password",minlength:"6",autocomplete:"new-password"},"");
+    box.appendChild(f1);box.appendChild(f2);
+    box.appendChild(el("p","muted","Mínimo 6 caracteres. Vas a seguir con la sesión abierta."));
+    abrirHoja("Cambiar mi contraseña",box,function(){
+      var a=f1.__input.value,b=f2.__input.value;
+      if(a.length<6){toast("Necesita al menos 6 caracteres");return false}
+      if(a!==b){toast("Las dos contraseñas no coinciden");return false}
+      sb.auth.updateUser({password:a}).then(function(r){
+        if(r.error){toast(traducirError(r.error.message));return}
+        toast("Contraseña cambiada");
+      });
+    });
+  };
+
   sb.auth.getSession().then(function(r){
     if(r.data&&r.data.session)entrar(r.data.session);
     else mostrarLogin("Ingresá con tu cuenta");
   },function(){mostrarLogin("Ingresá con tu cuenta")});
 
   sb.auth.onAuthStateChange(function(ev,ses){
+    if(ev==="PASSWORD_RECOVERY"){sesion=ses||sesion;modoNuevaPass();return}
     if(ev==="SIGNED_OUT")mostrarLogin("Ingresá con tu cuenta");
     else if(ses&&(!sesion||sesion.user.id!==ses.user.id))entrar(ses);
     else if(ses)sesion=ses;

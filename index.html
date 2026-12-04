@@ -388,7 +388,8 @@ ul.clean{list-style:none;margin:0;padding:0}
         </div>
         <div class="card">
           <div class="sec">Datos</div>
-          <button class="btn g sm wide" id="btnExport">Copiar respaldo completo (JSON)</button>
+          <div id="avisoResp"></div>
+          <button class="btn g sm wide" id="btnExport">Descargar respaldo completo</button>
           <button class="btn g sm wide" id="btnLimpiar" style="margin-top:9px">Borrar los datos de ejemplo</button>
           <label class="f" style="margin:14px 0 0"><span>Importar alumnos desde una planilla (.csv)</span>
             <input type="file" id="impCsv" accept=".csv,text/csv">
@@ -402,7 +403,8 @@ ul.clean{list-style:none;margin:0;padding:0}
         <div class="card">
           <div class="sec">Estado del sistema</div>
           <ul class="clean" id="diag" style="font-size:13px"></ul>
-          <button class="btn g sm wide" id="btnSalir" style="margin-top:12px">Cerrar sesión</button>
+          <button class="btn g sm wide" id="btnPass" style="margin-top:12px">Cambiar mi contraseña</button>
+          <button class="btn g sm wide" id="btnSalir" style="margin-top:9px">Cerrar sesión</button>
         </div>
       </section>
     </main>
@@ -516,8 +518,14 @@ ul.clean{list-style:none;margin:0;padding:0}
       <label class="f"><span>Contraseña</span><input type="password" id="loginPass" autocomplete="current-password" required minlength="6"></label>
       <button class="btn wide" id="loginBtn" type="submit">Entrar</button>
     </form>
+    <form id="nuevaPassForm" hidden autocomplete="on">
+      <label class="f"><span>Nueva contraseña</span><input type="password" id="pass1" autocomplete="new-password" minlength="6" required></label>
+      <label class="f"><span>Repetila</span><input type="password" id="pass2" autocomplete="new-password" minlength="6" required></label>
+      <button class="btn wide" type="submit">Guardar contraseña</button>
+    </form>
     <p class="err" id="loginErr" role="alert"></p>
-    <p class="alt">¿Primera vez? <button type="button" id="loginCrear">Crear mi cuenta</button></p>
+    <p class="alt" id="altCrear">¿Primera vez? <button type="button" id="loginCrear">Crear mi cuenta</button></p>
+    <p class="alt" id="altOlvide"><button type="button" id="loginOlvide">Olvidé mi contraseña</button></p>
   </div>
 </div>
 
