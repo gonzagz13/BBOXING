@@ -51,7 +51,7 @@ function aplanarAsis(){
     var dias=d.dias||{};
     Object.keys(dias).forEach(function(f){
       var v=dias[f]||{};
-      out.push({socioId:d.socioId,nombre:d.nombre,fecha:f,ts:v.t||0,via:v.v||"manual",docId:d.id});
+      out.push({socioId:d.socioId,nombre:d.nombre,fecha:f,ts:v.t||0,via:v.v||"manual",claseId:v.c||"",docId:d.id});
     });
   });
   S.asistencias=out;
@@ -329,6 +329,7 @@ function renderPanel(){
   var dn=$("#demoNota");
   if(esp)dn.textContent=esp===1?"1 cuenta esperando que la habilites en Accesos."
                                :esp+" cuentas esperando que las habilites en Accesos.";
+  renderRecordatorio();
   var ul=$("#proxVenc");ul.innerHTML="";
   var prox=act.filter(function(s){var d=diasHasta(s.vencimiento);return d!==null&&d>=0&&d<=7})
     .sort(function(a,b){return diasHasta(a.vencimiento)-diasHasta(b.vencimiento)});
@@ -518,7 +519,7 @@ function pintarDni(){
 /* Esperamos a que deje de teclear antes de validar. Así funciona igual
    escribiendo a mano, tocando el teclado de pantalla, o con un lector
    de códigos de los que escriben solos y terminan con Enter. */
-var autoVal=null;
+var autoVal=null,limpiarVeredicto=null;
 function tecleoDni(){
   pintarDni();
   clearTimeout(autoVal);
@@ -567,19 +568,53 @@ function validarDni(silencioso){
   var det=pasa?(s.plan||"")+(rest!==null?" · quedan "+(rest-1)+" ingresos":""):
     (s.bloqueado?"Acceso bloqueado por administración":(rest!==null&&rest<=0?"Agotó los ingresos del período":"Servicio vencido el "+fmtFecha(s.vencimiento)));
   d.appendChild(el("div","muted",det));
+  if(S.puedeEscribir){
+    var acc=el("div","row");acc.style.cssText="justify-content:center;margin-top:13px;gap:9px";
+    var bf=el("button","btn g sm","Ver ficha");
+    bf.onclick=function(){clearTimeout(limpiarVeredicto);ficha(s)};
+    acc.appendChild(bf);
+    if(!pasa){
+      var bc=el("button","btn sm ok","Cobrar ahora");
+      bc.onclick=function(){clearTimeout(limpiarVeredicto);formPago(s)};
+      acc.appendChild(bc);
+    }
+    d.appendChild(acc);
+  }
   v.appendChild(d);
   if(pasa){beep(900,160);setTimeout(function(){beep(1300,220)},180);ingresar(s,"puerta",true)}
   else beep(260,600);
   dniBuf="";pintarDni();
-  setTimeout(function(){if(v.firstChild===d)v.innerHTML=""},8000);
+  clearTimeout(limpiarVeredicto);
+  limpiarVeredicto=setTimeout(function(){if(v.firstChild===d)v.innerHTML=""},S.puedeEscribir?20000:8000);
 }
+/* Qué clase está corriendo ahora: la de hoy cuyo horario esté más cerca,
+   desde media hora antes de empezar hasta algo más de una hora después. */
+function claseDeAhora(){
+  var ahora=new Date(),dow=(ahora.getDay()+6)%7;
+  var min=ahora.getHours()*60+ahora.getMinutes();
+  var mejor=null,mejorDif=1e9;
+  S.clases.filter(function(c){return Number(c.dia)===dow}).forEach(function(c){
+    var p=String(c.hora||"").split(":");
+    if(p.length<2)return;
+    var h=(+p[0])*60+(+p[1]),dif=min-h;
+    if(dif<-30||dif>75)return;
+    if(Math.abs(dif)<mejorDif){mejorDif=Math.abs(dif);mejor=c}
+  });
+  return mejor;
+}
+function claseDe(id){return S.clases.filter(function(c){return c.id===id})[0]||null}
+function vinieron(c,fecha){
+  return S.asistencias.filter(function(a){return a.fecha===fecha&&a.claseId===c.id}).length;
+}
+
 function ingresar(s,via,silencioso){
   if(!S.puedeEscribir){if(!silencioso)toast("Solo lectura");return}
   var h=hoyISO(),mes=h.slice(0,7),d=docAsis(s.id,mes);
   if(d&&d.dias&&d.dias[h]){if(!silencioso)toast(s.nombre.split(" ")[0]+" ya ingresó hoy");return}
   var dias={};
   if(d&&d.dias)for(var k in d.dias)dias[k]=d.dias[k];
-  dias[h]={t:Date.now(),v:via||"manual"};
+  var cl=claseDeAhora();
+  dias[h]={t:Date.now(),v:via||"manual",c:cl?cl.id:""};
   guardar("asistencias",s.id+"__"+mes,{socioId:s.id,nombre:s.nombre,mes:mes,dias:dias}).then(function(ok){
     if(ok&&!silencioso)toast("Ingreso registrado: "+s.nombre.split(" ")[0]);
   });
@@ -605,7 +640,8 @@ function renderAsis(){
     var li=el("li");li.appendChild(el("div","av",iniciales(a.nombre)));
     var g=el("div","grow");g.appendChild(el("div","nm",a.nombre||"Alumno"));
     var t=a.ts?new Date(a.ts):null;
-    g.appendChild(el("div","sub",(t?pad(t.getHours())+":"+pad(t.getMinutes()):"")+(a.via==="puerta"?" · puerta":" · manual")));
+    var cl=a.claseId?claseDe(a.claseId):null;
+    g.appendChild(el("div","sub",(t?pad(t.getHours())+":"+pad(t.getMinutes()):"")+(a.via==="puerta"?" · puerta":" · manual")+(cl?" · "+cl.nombre:"")));
     li.appendChild(g);
     if(S.puedeEscribir){var x=el("button","btn g sm","Quitar");x.onclick=function(){quitarAsis(a)};li.appendChild(x)}
     ul.appendChild(li);
@@ -900,8 +936,10 @@ function verAnotados(c,fecha){
       li.appendChild(el("div","av",iniciales(s?s.nombre:"?")));
       var g=el("div","grow");
       g.appendChild(el("div","nm",s?s.nombre:"Alumno dado de baja"));
-      if(s)g.appendChild(el("div","sub",estado(s).t));
+      var entro=s&&S.asistencias.some(function(a){return a.socioId===s.id&&a.fecha===fecha});
+      if(s)g.appendChild(el("div","sub",estado(s).t+(entro?" · ya entró":"")));
       li.appendChild(g);
+      if(entro)li.appendChild(el("span","pill ok","vino"));
       if(S.puedeEscribir){
         var x=el("button","btn g sm","Quitar");
         x.onclick=function(){borrar("reservas",r.id).then(function(){cerrarHoja();toast("Lo bajaste de la clase")})};
@@ -930,7 +968,8 @@ function renderClases(){
     var g=el("div","grow"),pr=profe(c.profeId);
     g.appendChild(el("div","nm",c.nombre||"Clase"));
     if(S.puedeEscribir){
-      g.appendChild(el("div","sub",(pr?pr.nombre+" · ":"")+an+" de "+(cupo||"sin tope")+(lleno?" · completa":"")));
+      var vin=vinieron(c,fecha);
+      g.appendChild(el("div","sub",(pr?pr.nombre+" · ":"")+an+" anotados de "+(cupo||"sin tope")+(lleno?" · completa":"")+(vin?" · vinieron "+vin:"")));
       var bar=el("div","bar"),i=el("i");
       i.style.width=cupo?Math.min(100,Math.round(an/cupo*100))+"%":"0%";
       if(lleno)i.style.background="var(--warn)";
@@ -2041,6 +2080,47 @@ function candidatosAviso(){
   });
 }
 function avisadoHoy(s){return s.avisadoEl===hoyISO()}
+function diasDesdeAviso(s){
+  if(!s.avisadoEl)return null;
+  var d=diasHasta(s.avisadoEl);
+  return d===null?null:Math.abs(d);
+}
+/* A quién conviene avisarle hoy: vence pronto o ya venció, tiene
+   teléfono, y no le escribimos en la última semana. */
+function paraAvisar(){
+  return S.socios.filter(function(s){
+    if(s.activo===false||s.bloqueado)return false;
+    if(!telWhatsapp(s.tel))return false;
+    var d=diasHasta(s.vencimiento);
+    if(d===null||d>5)return false;
+    var da=diasDesdeAviso(s);
+    if(da!==null&&da<7)return false;
+    return true;
+  });
+}
+function renderRecordatorio(){
+  var n=$("#recordatorio");if(!n)return;
+  n.innerHTML="";
+  if(!S.puedeEscribir)return;
+  var arr=paraAvisar();
+  if(!arr.length)return;
+  var c=el("div","aviso");
+  c.style.cssText="display:flex;gap:11px;align-items:center;flex-wrap:wrap";
+  var tx=el("div","grow");
+  var b=el("b",null,arr.length===1?"1 alumno para avisar hoy. ":arr.length+" alumnos para avisar hoy. ");
+  tx.appendChild(b);
+  tx.appendChild(document.createTextNode("Vencen pronto o ya vencieron y no les escribiste en la última semana."));
+  c.appendChild(tx);
+  var bt=el("button","btn sm","Avisarles");
+  bt.onclick=function(){
+    filtroAviso="porvencer";selAviso={};
+    arr.forEach(function(s){selAviso[s.id]=1});
+    $$("#filtroAvisos button").forEach(function(x){x.setAttribute("aria-pressed",String(x.dataset.v==="porvencer"))});
+    ir("avisos");renderAvisos();
+  };
+  c.appendChild(bt);
+  n.appendChild(c);
+}
 function marcarAvisado(s){
   var o={};for(var k in s)if(k!=="id")o[k]=s[k];
   o.avisadoEl=hoyISO();
@@ -2084,7 +2164,9 @@ function renderAvisos(){
     g.appendChild(el("div","nm",s.nombre));
     var e=estado(s),tel=telWhatsapp(s.tel);
     var sub=el("div","tel");
-    sub.textContent=(tel?("+"+tel):"sin teléfono")+" · "+e.t+(avisadoHoy(s)?" · avisado hoy":"");
+    var da=diasDesdeAviso(s);
+    var cuando=da===null?"":(da===0?" · avisado hoy":(da===1?" · avisado ayer":" · avisado hace "+da+" días"));
+    sub.textContent=(tel?("+"+tel):"sin teléfono")+" · "+e.t+cuando;
     g.appendChild(sub);
     li.appendChild(g);
     if(tel){
