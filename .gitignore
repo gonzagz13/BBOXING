@@ -1,0 +1,4 @@
+# Los datos de alumnos (nombres, DNI, teléfonos) nunca van al repositorio:
+# es público. Viven solo en Supabase.
+datos-alumnos.sql
+*.respaldo.json

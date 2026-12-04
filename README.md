@@ -49,9 +49,14 @@ Recargá la página y ya vas a ver toda la administración.
 
 ### 4. Traer los datos
 
-En el sistema anterior, andá a **Ajustes → Copiar respaldo completo (JSON)**.
-Acá entrá a **Ajustes**, pegalo en **Importar respaldo del sistema anterior** y
-tocá **Importar**.
+Primero el catálogo: pegá el contenido de [`catalogo.sql`](catalogo.sql) en el
+**SQL Editor** y tocá **Run**. Eso carga los servicios, las clases, la biblioteca
+de ejercicios y las rutinas.
+
+Los datos de los alumnos **no están en este repositorio y no deben estarlo**:
+es público, y los nombres, DNI y teléfonos no pueden quedar expuestos. Para
+traerlos usá **Ajustes → Importar respaldo del sistema anterior** dentro del
+sistema, que los manda directo a tu base sin pasar por acá.
 
 ---
 
