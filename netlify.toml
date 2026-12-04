@@ -1,0 +1,19 @@
+# Configuración para publicar en Netlify.
+# El sistema es una página estática: no hay nada que compilar,
+# se sirve tal cual desde la raíz del repositorio.
+
+[build]
+  publish = "."
+  command = ""
+
+# Cabeceras: que el navegador no se quede con una versión vieja del
+# sistema cuando publicamos un cambio.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "no-cache"
