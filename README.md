@@ -68,24 +68,14 @@ sistema, que los manda directo a tu base sin pasar por acá.
 | `staff` | Lo mismo que admin. Para recepción y profesores.                         |
 | `alumno`| Solo ve sus propias rutinas, su ficha y el catálogo de clases.           |
 
-Para dar de alta a alguien del personal, que cree su cuenta desde la pantalla de
-ingreso y después corré en el SQL Editor:
+Todo esto se maneja desde la pantalla **Accesos** del sistema, sin tocar SQL.
 
-```sql
-insert into public.perfiles (id, rol, nombre)
-select id, 'staff', email from auth.users where email = 'recepcion@mail.com'
-on conflict (id) do update set rol = 'staff';
-```
+Cuando alguien se registra desde la pantalla de ingreso, aparece ahí como
+**Esperando**: entró, pero la base no le muestra nada. Tocás esa cuenta,
+elegís la ficha del alumno que le corresponde y queda habilitada. En la misma
+pantalla le das rol de recepción o profe si hace falta.
 
-Para vincular la cuenta de un alumno con su ficha, y que vea sus rutinas:
-
-```sql
-update public.perfiles set alumno_id = 'CODIGO_DE_LA_FICHA'
-where id = (select id from auth.users where email = 'alumno@mail.com');
-```
-
-El código de la ficha aparece en la base, en la tabla `docs`, en las filas con
-`coll = 'socios'`.
+El panel te avisa cuántas cuentas están esperando.
 
 ---
 

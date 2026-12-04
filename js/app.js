@@ -33,8 +33,9 @@ var toastT;
 function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on")},2400)}
 
 /* ===================== estado ===================== */
-var S={socios:[],pagos:[],gastos:[],asisDocs:[],asistencias:[],clases:[],combos:[],planes:[],profes:[],turnos:[],ejercicios:[],rutinas:[],asignaciones:[],rol:"invitado",uid:null,puedeEscribir:false};
+var S={perfiles:[],socios:[],pagos:[],gastos:[],asisDocs:[],asistencias:[],clases:[],combos:[],planes:[],profes:[],turnos:[],ejercicios:[],rutinas:[],asignaciones:[],rol:"invitado",uid:null,puedeEscribir:false};
 var sb=null,sesion=null,perfil=null;
+var filtroAcc="esperando";
 var filtroAl="todos";
 
 function plan(id){return S.planes.filter(function(p){return p.id===id})[0]||null}
@@ -84,11 +85,17 @@ var VIEWS=[
  {id:"clases",t:"Clases",ic:"M7 3v3M17 3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 6"},
  {id:"rutinas",t:"Rutinas",ic:"M4 9v6M20 9v6M7 6.5v11M17 6.5v11M7 12h10"},
  {id:"entrenar",t:"Entrenar",ic:"M6.5 9.5h4l1 5h1l1-5h4M8 9.5V7a4 4 0 0 1 8 0v2.5M9 14.5v3a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3"},
+ {id:"accesos",t:"Accesos",ic:"M15 19v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V19M8.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 11l2 2 4-4"},
  {id:"ajustes",t:"Ajustes",ic:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4.6 15a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 19.4 11a2 2 0 1 1 0 4"}
 ];
 var NAV_ALUMNO=["entrenar","clases","ajustes"];
 function svgIc(d){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'}
-function visibles(){return VIEWS.filter(function(v){return S.rol!=="alumno"||NAV_ALUMNO.indexOf(v.id)>-1})}
+function visibles(){
+  return VIEWS.filter(function(v){
+    if(v.id==="accesos")return S.rol==="admin";
+    return S.rol!=="alumno"||NAV_ALUMNO.indexOf(v.id)>-1;
+  });
+}
 function construirNav(){
   var side=$("#side"),bot=$("#nav")||el("nav","nav");
   bot.id="nav";bot.setAttribute("aria-label","Secciones");
@@ -262,6 +269,10 @@ function renderPanel(){
   $("#kAsis").textContent=S.asistencias.filter(function(a){return a.fecha===h}).length;
   var m=mesISO();
   $("#kCaja").textContent=money(S.pagos.filter(function(p){return String(p.fecha||"").slice(0,7)===m}).reduce(function(a,p){return a+(Number(p.monto)||0)},0));
+  var esp=S.rol==="admin"?esperando():0;
+  var dn=$("#demoNota");
+  if(esp)dn.textContent=esp===1?"1 cuenta esperando que la habilites en Accesos."
+                               :esp+" cuentas esperando que las habilites en Accesos.";
   var ul=$("#proxVenc");ul.innerHTML="";
   var prox=act.filter(function(s){var d=diasHasta(s.vencimiento);return d!==null&&d>=0&&d<=7})
     .sort(function(a,b){return diasHasta(a.vencimiento)-diasHasta(b.vencimiento)});
@@ -1453,6 +1464,98 @@ $("#btnLimpiar").onclick=function(){
     toast("Datos de ejemplo borrados");
   });
 };
+/* ===================== ACCESOS =====================
+   Cuentas que se registraron. Vincular una cuenta con la ficha de un
+   alumno es lo que la habilita: sin eso, la base no le muestra nada. */
+function cargarPerfiles(){
+  if(!sb||S.rol!=="admin")return Promise.resolve();
+  return sb.from("perfiles").select("id,rol,alumno_id,nombre,creado").then(function(r){
+    if(r.error){console.warn("perfiles",r.error);return}
+    S.perfiles=r.data||[];
+    renderAccesos();renderPanel();
+  },function(e){console.warn(e)});
+}
+function socioDe(p){return S.socios.filter(function(s){return s.id===p.alumno_id})[0]||null}
+function claseAcc(p){
+  if(p.rol==="admin"||p.rol==="staff")return "personal";
+  return p.alumno_id?"alumnos":"esperando";
+}
+function esperando(){return S.perfiles.filter(function(p){return claseAcc(p)==="esperando"}).length}
+
+function renderAccesos(){
+  var ul=$("#listaAcc");if(!ul)return;
+  ul.innerHTML="";
+  var av=$("#avisoAcc");av.innerHTML="";
+  var n=esperando();
+  if(n){
+    var d=el("div","aviso");
+    var b=el("b",null,n===1?"1 cuenta esperando. ":n+" cuentas esperando. ");
+    d.appendChild(b);
+    d.appendChild(document.createTextNode("Se registraron pero todavía no ven nada. Tocá cada una y vinculala con su ficha."));
+    av.appendChild(d);
+  }
+  var arr=S.perfiles.filter(function(p){return filtroAcc==="todos"||claseAcc(p)===filtroAcc});
+  arr.sort(function(a,b){return String(a.creado)<String(b.creado)?1:-1});
+  $("#contAcc").textContent=arr.length+" de "+S.perfiles.length+" cuentas";
+  if(!arr.length){
+    ul.appendChild(el("li","empty",S.perfiles.length?"Ninguna cuenta en este filtro":"Todavía no se registró nadie"));
+    return;
+  }
+  arr.forEach(function(p){
+    var li=el("li"),cl=claseAcc(p);
+    li.appendChild(el("div","av",iniciales((p.nombre||"?").replace(/[@.]/g," "))));
+    var g=el("div","grow");
+    g.appendChild(el("div","mail",p.nombre||"(sin correo)"));
+    var so=socioDe(p);
+    var txt=cl==="personal"?(p.rol==="admin"?"Administración":"Recepción o profe")
+      :(so?"Vinculado con "+so.nombre:"Sin habilitar: no ve nada");
+    g.appendChild(el("div","sub",txt));
+    li.appendChild(g);
+    li.appendChild(el("span","pill "+(cl==="esperando"?"warn":(cl==="personal"?"acc":"ok")),
+      cl==="esperando"?"Esperando":(cl==="personal"?"Personal":"Habilitado")));
+    li.style.cursor="pointer";
+    li.onclick=function(){gestionarAcceso(p)};
+    ul.appendChild(li);
+  });
+}
+$("#filtroAcc").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-a]");if(!b)return;
+  filtroAcc=b.dataset.a;
+  $$("button",this).forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
+  renderAccesos();
+});
+
+function gestionarAcceso(p){
+  if(S.rol!=="admin"){toast("Solo el administrador maneja los accesos");return}
+  var propio=sesion&&sesion.user&&sesion.user.id===p.id;
+  var box=el("div");
+  var cab=el("div","card");cab.style.marginBottom="12px";
+  cab.appendChild(el("div","mail",p.nombre||"(sin correo)"));
+  cab.appendChild(el("div","sub","Se registró el "+(p.creado?fmtFecha(String(p.creado).slice(0,10)):"—")));
+  box.appendChild(cab);
+  if(propio)box.appendChild(el("p","muted","Esta es tu propia cuenta. Si te sacás el rol de administrador perdés el acceso, así que esa opción está bloqueada."));
+
+  var opts=[{v:"",t:"Sin vincular (no ve nada)"}].concat(
+    S.socios.filter(function(s){return s.activo!==false})
+      .sort(function(a,b){return norm(a.nombre)<norm(b.nombre)?-1:1})
+      .map(function(s){return {v:s.id,t:s.nombre+" · N° "+(s.nro||"—")}}));
+  var fa=campo("Ficha del alumno","select",{__opts:opts},p.alumno_id||"");
+  var fr=campo("Rol","select",{__opts:[{v:"alumno",t:"Alumno"},{v:"staff",t:"Recepción o profe"},{v:"admin",t:"Administración"}]},p.rol||"alumno");
+  box.appendChild(fa);
+  if(!propio)box.appendChild(fr);
+  box.appendChild(el("p","muted","El personal ve y edita todo el sistema. Un alumno solo ve su ficha y sus rutinas, y únicamente si está vinculado."));
+
+  abrirHoja("Acceso de esta cuenta",box,function(){
+    var cambios={alumno_id:fa.__input.value||null};
+    if(!propio)cambios.rol=fr.__input.value;
+    sb.from("perfiles").update(cambios).eq("id",p.id).then(function(r){
+      if(r.error){console.warn(r.error);toast("No se pudo guardar: "+(r.error.message||""));return}
+      toast(cambios.alumno_id?"Cuenta habilitada":"Cuenta sin vincular");
+      cargarPerfiles();
+    });
+  });
+}
+
 function renderDiag(){
   var ul=$("#diag");ul.innerHTML="";
   var total=Object.keys(llegaron).reduce(function(a,k){return a+llegaron[k]},0);
@@ -1470,7 +1573,7 @@ function renderDiag(){
 /* ===================== ARRANQUE ===================== */
 function renderTodo(){
   renderPanel();renderAlumnos();renderAsis();renderClases();renderCaja();
-  renderPlanes();renderProfes();renderCombos();renderEjercicios();renderRutinas();renderMiRutina();renderDiag();
+  renderPlanes();renderProfes();renderCombos();renderEjercicios();renderRutinas();renderMiRutina();renderAccesos();renderDiag();
 }
 function pintarQuien(){
   var txt=S.rol==="admin"?"Administración":S.rol==="staff"?"Recepción / profe":S.rol==="alumno"?"Alumno":"Visitante";
@@ -1523,6 +1626,7 @@ function entrar(ses){
     aplicarPerfil(r.data);
     renderDiag();
     cargarTodo().then(function(ok){if(ok)escucharCambios()});
+    cargarPerfiles();
   },function(e){
     console.warn(e);aplicarPerfil(null);cargarTodo();
   });

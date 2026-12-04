@@ -345,6 +345,29 @@ ul.clean{list-style:none;margin:0;padding:0}
         </div>
       </section>
 
+      <!-- ============ ACCESOS ============ -->
+      <style>
+      .acc li{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid var(--line)}
+      .acc li:first-child{border-top:0}
+      .acc .mail{font-size:13.5px;font-weight:600;word-break:break-all}
+      .aviso{background:rgba(242,177,60,.1);border:1px solid rgba(242,177,60,.35);border-radius:var(--r);
+             padding:12px 14px;margin-bottom:14px;font-size:13.5px}
+      .aviso b{color:var(--warn)}
+      </style>
+      <section class="view" id="v-accesos">
+        <h1 style="font-size:22px;margin-bottom:5px">Accesos</h1>
+        <p class="muted" style="margin:0 0 14px">Quién se registró en el sistema. Hasta que vincules una cuenta con la ficha de un alumno, esa persona entra y no ve absolutamente nada.</p>
+        <div id="avisoAcc"></div>
+        <div class="tabs" id="filtroAcc">
+          <button data-a="esperando" aria-pressed="true">Esperando</button>
+          <button data-a="alumnos" aria-pressed="false">Alumnos</button>
+          <button data-a="personal" aria-pressed="false">Personal</button>
+          <button data-a="todos" aria-pressed="false">Todos</button>
+        </div>
+        <div class="card"><ul class="clean acc" id="listaAcc"><li class="empty">Cargando…</li></ul></div>
+        <p class="muted" id="contAcc" style="margin-top:10px"></p>
+      </section>
+
       <!-- ============ AJUSTES ============ -->
       <section class="view" id="v-ajustes">
         <h1 style="font-size:22px;margin-bottom:14px">Ajustes</h1>
