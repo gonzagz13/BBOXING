@@ -144,6 +144,21 @@ create policy docs_alumno on public.docs
 
 
 -- ------------------------------------------------------------
+--  4 bis. PERMISOS DE TABLA
+--  Las políticas de arriba deciden QUÉ FILAS ve cada uno, pero
+--  antes hay que darle acceso a la tabla al rol con el que entra
+--  el navegador. Sin esto la base rechaza la lectura entera.
+-- ------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete on public.docs     to authenticated;
+grant select, insert, update, delete on public.perfiles to authenticated;
+
+grant execute on function public.es_staff()  to anon, authenticated;
+grant execute on function public.mi_alumno() to anon, authenticated;
+
+
+-- ------------------------------------------------------------
 --  5. FOTOS DE LOS EJERCICIOS
 -- ------------------------------------------------------------
 insert into storage.buckets (id, name, public)
