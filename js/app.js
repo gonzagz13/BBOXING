@@ -368,7 +368,8 @@ function ficha(s){
   var info=el("div","card");info.style.marginBottom="12px";
   [["Servicio",s.plan||"—"],["Vence",fmtFecha(s.vencimiento)],["Edad",edad(s.nac)],
    ["Ingresos restantes",rest===null?"sin tope":String(rest)],
-   ["Profesor",pr?pr.nombre:"sin asignar"],["Teléfono",s.tel||"—"],["Alta",fmtFecha(s.alta)]].forEach(function(p){
+   ["Profesor",pr?pr.nombre:"sin asignar"],["Teléfono",s.tel||"—"],["Correo",s.mail||"—"],
+   ["Domicilio",s.domicilio||"—"],["Alta",fmtFecha(s.alta)]].forEach(function(p){
     var r=el("div","row");r.style.padding="5px 0";
     r.appendChild(el("div","muted grow",p[0]));r.appendChild(el("div",null,p[1]));info.appendChild(r);
   });
@@ -419,17 +420,19 @@ function formAlumno(s){
   var f2=campo("N° de alumno","input",{type:"text",inputmode:"numeric"},s.nro||String(S.socios.length+1));
   var f3=campo("DNI (es la llave de la puerta)","input",{type:"text",inputmode:"numeric"},s.dni);
   var f4=campo("Teléfono","input",{type:"tel",placeholder:"353 ..."},s.tel);
+  var fm=campo("Correo","input",{type:"email"},s.mail);
+  var fdo=campo("Domicilio","input",{type:"text"},s.domicilio);
   var fn=campo("Fecha de nacimiento","input",{type:"date"},s.nac);
   var f5=campo("Servicio","select",{__opts:planOpts()},s.planId);
   var f6=campo("Profesor","select",{__opts:profeOpts()},s.profeId||"");
   var f7=campo("Vence el","input",{type:"date"},s.vencimiento||hoyISO(new Date(Date.now()+30*86400000)));
-  [f1,f2,f3,f4,fn,f5,f6,f7].forEach(function(f){box.appendChild(f)});
+  [f1,f2,f3,f4,fm,fdo,fn,f5,f6,f7].forEach(function(f){box.appendChild(f)});
   abrirHoja(s.id?"Editar alumno":"Nuevo alumno",box,function(){
     var nombre=f1.__input.value.trim();
     if(!nombre){toast("Falta el nombre");return false}
     var p=plan(f5.__input.value);
     var o={nombre:nombre,nro:f2.__input.value.trim(),dni:f3.__input.value.trim(),tel:f4.__input.value.trim(),
-      nac:fn.__input.value,planId:f5.__input.value,plan:p?p.nombre:"",profeId:f6.__input.value,vencimiento:f7.__input.value,
+      mail:fm.__input.value.trim(),domicilio:fdo.__input.value.trim(),nac:fn.__input.value,planId:f5.__input.value,plan:p?p.nombre:"",profeId:f6.__input.value,vencimiento:f7.__input.value,
       alta:s.alta||hoyISO(),desde:s.desde||hoyISO(),activo:s.activo!==false,bloqueado:!!s.bloqueado};
     if(s.demo)o.demo=true;
     guardar("socios",s.id||uid(),o).then(function(ok){if(ok)toast(s.id?"Alumno actualizado":"Alumno dado de alta")});
@@ -1997,9 +2000,13 @@ function fechaDePlanilla(v){
   return "";
 }
 function adivinarCol(cabs,claves){
-  for(var i=0;i<cabs.length;i++){
-    var c=norm(cabs[i]);
-    for(var k=0;k<claves.length;k++)if(c.indexOf(claves[k])>-1)return String(i);
+  /* Recorremos por palabra buscada y no por columna: así la primera palabra
+     de la lista manda. Si no, una columna "Num Socio" se lleva el campo
+     "Nombre" sólo porque contiene la palabra socio. */
+  for(var k=0;k<claves.length;k++){
+    for(var i=0;i<cabs.length;i++){
+      if(norm(cabs[i]).indexOf(claves[k])>-1)return String(i);
+    }
   }
   return "";
 }
@@ -2028,10 +2035,19 @@ function mapearPlanilla(filas){
   var fd=campo("DNI","select",{__opts:opts},adivinarCol(cabs,["dni","documento","doc"]));
   var ft=campo("Teléfono","select",{__opts:opts},adivinarCol(cabs,["tel","celu","movil","contacto"]));
   var fv=campo("Vencimiento de la cuota","select",{__opts:opts},adivinarCol(cabs,["vence","vencim","hasta","caduc"]));
-  var fp=campo("Plan o servicio","select",{__opts:opts},adivinarCol(cabs,["plan","servicio","membres","cuota","abono"]));
-  var fx=campo("N° de alumno","select",{__opts:opts},adivinarCol(cabs,["numero","nro","n°","legajo","codigo","id"]));
-  [fn,fd,ft,fv,fp,fx].forEach(function(x){box.appendChild(x)});
-  box.appendChild(el("p","muted","Las fechas pueden venir como 31/12/2026 o 2026-12-31, las dos se entienden. Si un alumno ya existe con el mismo DNI, se actualiza en vez de duplicarse."));
+  var fp=campo("Plan o servicio","select",{__opts:opts},adivinarCol(cabs,["abono","plan","servicio","membres","cuota"]));
+  var fc=campo("Clases disponibles por período","select",{__opts:opts},adivinarCol(cabs,["clases disp","cupo","clases"]));
+  var fx=campo("N° de alumno","select",{__opts:opts},adivinarCol(cabs,["num socio","numero","nro","legajo"]));
+  var fb=campo("Fecha de nacimiento","select",{__opts:opts},adivinarCol(cabs,["nacim","nacimiento"]));
+  var fi=campo("Fecha de ingreso al gimnasio","select",{__opts:opts},adivinarCol(cabs,["ingreso","alta"]));
+  var fe=campo("Correo","select",{__opts:opts},adivinarCol(cabs,["mail","correo","email"]));
+  var fo=campo("Domicilio","select",{__opts:opts},adivinarCol(cabs,["domicilio","direccion"]));
+  [fp,fc,fx,fb,fi,fe,fo].forEach(function(x){box.appendChild(x)});
+  var lch=el("label","row");lch.style.cssText="padding:8px 0;cursor:pointer";
+  var cb=document.createElement("input");cb.type="checkbox";cb.checked=true;cb.style.width="20px";
+  lch.appendChild(cb);lch.appendChild(el("div","grow nm","Crear los planes que todavía no existan"));
+  box.appendChild(lch);
+  box.appendChild(el("p","muted","Las fechas pueden venir como 31/12/2026 o 2026-12-31, las dos se entienden. Si un alumno ya existe con el mismo documento, se actualiza en vez de duplicarse. Los planes nuevos se crean sin precio: se lo ponés después en Ajustes."));
 
   abrirHoja("Importar alumnos",box,function(){
     var iN=fn.__input.value;
@@ -2039,24 +2055,53 @@ function mapearPlanilla(filas){
     var col=function(f,fila){var i=f.__input.value;return i===""?"":String(fila[+i]==null?"":fila[+i]).trim()};
     var porDni={};
     S.socios.forEach(function(s){if(s.dni)porDni[String(s.dni)]=s});
+    var porPlan={};
+    S.planes.forEach(function(p){porPlan[norm(p.nombre)]=p});
+
+    /* planes que trae la planilla y todavía no existen */
+    var nuevosPlanes={};
+    if(cb.checked&&fp.__input.value!==""){
+      datos.forEach(function(fila){
+        var nom=col(fp,fila);if(!nom)return;
+        var k=norm(nom);
+        if(porPlan[k])return;
+        var cup=parseInt(col(fc,fila),10);if(isNaN(cup))cup=0;
+        if(!nuevosPlanes[k])nuevosPlanes[k]={nombre:nom,precio:0,dias:30,ingresos:cup};
+        else nuevosPlanes[k].ingresos=Math.max(nuevosPlanes[k].ingresos,cup);
+      });
+    }
+    var filasPlan=Object.keys(nuevosPlanes).map(function(k){
+      var id=uid();
+      porPlan[k]={id:id,nombre:nuevosPlanes[k].nombre};
+      return {coll:"planes",id:id,data:nuevosPlanes[k]};
+    });
+
     var ultimo=S.socios.reduce(function(a,s){var n=parseInt(s.nro,10);return isNaN(n)?a:Math.max(a,n)},0);
-    var filasOk=[],saltadas=0;
+    datos.forEach(function(fila){var n=parseInt(col(fx,fila),10);if(!isNaN(n))ultimo=Math.max(ultimo,n)});
+    var filasOk=[],saltadas=0,sinDoc=0;
     datos.forEach(function(fila){
       var nombre=col(fn,fila);
       if(!nombre){saltadas++;return}
       var dni=col(fd,fila).replace(/\D/g,"");
+      if(!dni)sinDoc++;
       var ya=dni&&porDni[dni];
-      ultimo++;
+      var nom=col(fp,fila),pl=nom?porPlan[norm(nom)]:null;
+      var nro=col(fx,fila);
+      if(!nro)nro=ya?ya.nro:String(++ultimo);
+      var alta=fechaDePlanilla(col(fi,fila));
       var o={
         nombre:nombre,
         dni:dni,
         tel:col(ft,fila),
-        nro:col(fx,fila)||(ya?ya.nro:String(ultimo)),
-        plan:col(fp,fila)||(ya?ya.plan:""),
-        planId:ya?ya.planId:"",
+        mail:col(fe,fila),
+        domicilio:col(fo,fila),
+        nac:fechaDePlanilla(col(fb,fila)),
+        nro:nro,
+        plan:nom||(ya?ya.plan:""),
+        planId:pl?pl.id:(ya?ya.planId:""),
         vencimiento:fechaDePlanilla(col(fv,fila))||(ya?ya.vencimiento:""),
-        alta:ya?ya.alta:hoyISO(),
-        desde:ya?ya.desde:hoyISO(),
+        alta:alta||(ya?ya.alta:hoyISO()),
+        desde:alta||(ya?ya.desde:hoyISO()),
         activo:true,
         bloqueado:ya?!!ya.bloqueado:false
       };
@@ -2064,14 +2109,20 @@ function mapearPlanilla(filas){
     });
     if(!filasOk.length){toast("No se pudo leer ninguna fila con nombre");return false}
     cerrarHoja();
-    confirmar("Confirmar importación",
-      "Se van a cargar "+filasOk.length+" alumnos"+(saltadas?" ("+saltadas+" filas sin nombre quedaron afuera)":"")+
-      ". Los que coincidan por DNI se actualizan en lugar de duplicarse. El plan y el vencimiento los podés corregir después uno por uno.",
+    var detalle="Se van a cargar "+filasOk.length+" alumnos";
+    if(filasPlan.length)detalle+=" y crear "+filasPlan.length+" planes nuevos sin precio";
+    detalle+=".";
+    if(saltadas)detalle+=" "+saltadas+" filas sin nombre quedan afuera.";
+    if(sinDoc)detalle+=" "+sinDoc+" quedan sin documento y no van a poder entrar por la puerta hasta que se lo cargues.";
+    detalle+=" Los que coincidan por documento se actualizan en lugar de duplicarse.";
+    confirmar("Confirmar importación",detalle,
       function(){
         toast("Importando "+filasOk.length+" alumnos…");
-        sb.from("docs").upsert(filasOk,{onConflict:"coll,id"}).then(function(r){
+        sb.from("docs").upsert(filasPlan.concat(filasOk),{onConflict:"coll,id"}).then(function(r){
           if(r.error){console.warn(r.error);toast("Falló: "+(r.error.message||""));return}
-          cargarTodo().then(function(){toast(filasOk.length+" alumnos importados")});
+          cargarTodo().then(function(){
+            toast(filasOk.length+" alumnos importados"+(filasPlan.length?" y "+filasPlan.length+" planes creados":""));
+          });
         });
       });
     return false;
