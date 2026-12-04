@@ -205,6 +205,17 @@ ul.clean{list-style:none;margin:0;padding:0}
       .turno.abierto{border-color:rgba(47,191,113,.5)}
       .dot{width:8px;height:8px;border-radius:99px;background:var(--dim);display:inline-block;margin-right:7px}
       .dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(47,191,113,.2)}
+      .comp{display:flex;align-items:baseline;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+      .comp:first-child{border-top:0}
+      .comp .et{flex:1;color:var(--dim);font-size:13px}
+      .comp .nu{font-weight:750;font-variant-numeric:tabular-nums}
+      .delta{font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px}
+      .delta.sube{background:rgba(47,191,113,.15);color:var(--ok)}
+      .delta.baja{background:rgba(226,73,59,.15);color:var(--bad)}
+      .delta.igual{background:var(--panel2);color:var(--dim)}
+      .ranking{display:flex;align-items:center;gap:9px;padding:6px 0}
+      .ranking .bar2{flex:1;height:7px;border-radius:99px;background:var(--panel2);overflow:hidden}
+      .ranking .bar2 i{display:block;height:100%;background:var(--acc);border-radius:99px}
       </style>
       <section class="view" id="v-caja">
         <div class="row" style="margin-bottom:12px">
@@ -220,6 +231,8 @@ ul.clean{list-style:none;margin:0;padding:0}
           <div><div class="v num" id="tOut">—</div><div class="l">Gastos</div></div>
           <div><div class="v num" id="tNet">—</div><div class="l">Neto</div></div>
         </div>
+        <div class="sec">Cómo viene el mes</div>
+        <div class="card" id="resumenMes"></div>
         <div class="sec">Movimientos</div>
         <div class="card"><ul class="clean mov" id="listaMov"><li class="empty">Cargando…</li></ul></div>
       </section>
@@ -241,6 +254,7 @@ ul.clean{list-style:none;margin:0;padding:0}
           <h1 class="grow" style="font-size:22px">Clases</h1>
           <button class="btn sm" id="btnNuevaClase">+ Clase</button>
         </div>
+        <p class="muted" id="fechaDia" style="margin:-4px 0 10px"></p>
         <div class="dias" id="diasNav"></div>
         <div class="card"><div id="listaClases"><p class="empty">Cargando…</p></div></div>
       </section>
@@ -287,6 +301,27 @@ ul.clean{list-style:none;margin:0;padding:0}
           <input id="qEj" type="search" placeholder="Buscar ejercicio…" style="margin-bottom:12px">
           <div class="ejgrid" id="gridEj"></div>
         </div>
+      </section>
+
+      <!-- ============ MI CUENTA ============ -->
+      <style>
+      .estado-grande{border-radius:var(--r);padding:20px;border:1px solid var(--line);text-align:center;margin-bottom:12px}
+      .estado-grande.ok{background:rgba(47,191,113,.1);border-color:rgba(47,191,113,.45)}
+      .estado-grande.warn{background:rgba(242,177,60,.1);border-color:rgba(242,177,60,.45)}
+      .estado-grande.bad{background:rgba(226,73,59,.1);border-color:rgba(226,73,59,.45)}
+      .estado-grande .t{font-family:var(--fd);font-size:30px;font-weight:700;letter-spacing:-.01em}
+      .estado-grande.ok .t{color:var(--ok)}
+      .estado-grande.warn .t{color:var(--warn)}
+      .estado-grande.bad .t{color:var(--bad)}
+      .estado-grande .s{font-size:13.5px;color:var(--dim);margin-top:5px}
+      .mini{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+      .mini>div{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px;text-align:center}
+      .mini .v{font-family:var(--fd);font-size:26px;font-weight:700;line-height:1}
+      .mini .l{font-size:11px;color:var(--dim);margin-top:4px;font-weight:600}
+      </style>
+      <section class="view" id="v-micuenta">
+        <h1 style="font-size:22px;margin-bottom:12px">Mi cuenta</h1>
+        <div id="miCuentaBox"><p class="empty">Cargando…</p></div>
       </section>
 
       <!-- ============ ENTRENAR ============ -->
@@ -348,6 +383,49 @@ ul.clean{list-style:none;margin:0;padding:0}
             <button class="btn g sm" id="btnNuevoCombo" style="margin-top:11px">+ Combinación</button>
           </div>
         </div>
+      </section>
+
+      <!-- ============ AVISOS ============ -->
+      <style>
+      .av-li{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--line)}
+      .av-li:first-child{border-top:0}
+      .av-li input[type=checkbox]{width:20px;height:20px;flex-shrink:0;accent-color:var(--acc)}
+      .av-li .tel{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+      .wsp{background:#1f8f4e;color:#fff;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:650;white-space:nowrap}
+      .wsp.listo{background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+      .barra{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+      </style>
+      <section class="view" id="v-avisos">
+        <h1 style="font-size:22px;margin-bottom:5px">Avisos</h1>
+        <p class="muted" style="margin:0 0 14px">Elegí a quién avisarle y el sistema te abre el chat con el mensaje ya escrito para cada uno. Vos solo apretás enviar.</p>
+
+        <div class="tabs" id="filtroAvisos">
+          <button data-v="porvencer" aria-pressed="true">Vencen en 5 días</button>
+          <button data-v="vencidos" aria-pressed="false">Ya vencidos</button>
+          <button data-v="hoy" aria-pressed="false">Vencen hoy</button>
+          <button data-v="todos" aria-pressed="false">Todos los activos</button>
+        </div>
+
+        <div class="card">
+          <div class="sec" style="margin-top:0">Mensaje</div>
+          <select id="plantillaSel" style="margin-bottom:9px"></select>
+          <textarea id="plantillaTxt" rows="4"></textarea>
+          <p class="muted" style="margin:8px 0 0">Podés usar <b>{nombre}</b>, <b>{vence}</b>, <b>{dias}</b>, <b>{plan}</b>, <b>{clases}</b> y <b>{gimnasio}</b>. Se reemplazan por los datos de cada alumno.</p>
+          <div class="barra" style="margin-top:11px">
+            <button class="btn g sm" id="btnGuardarPlantilla">Guardar mensaje</button>
+            <button class="btn g sm" id="btnVerPrevia">Ver cómo queda</button>
+          </div>
+        </div>
+
+        <div class="sec">A quién le avisamos <span class="pill n" id="contSel"></span></div>
+        <div class="barra">
+          <button class="btn g sm" id="btnTodos">Seleccionar todos</button>
+          <button class="btn g sm" id="btnNinguno">Ninguno</button>
+          <button class="btn g sm" id="btnSinAvisar">Solo los que no avisé hoy</button>
+          <div class="grow"></div>
+          <button class="btn sm" id="btnEnviarTanda">Enviar al primero</button>
+        </div>
+        <div class="card"><ul class="clean" id="listaAvisos"><li class="empty">Cargando…</li></ul></div>
       </section>
 
       <!-- ============ ACCESOS ============ -->

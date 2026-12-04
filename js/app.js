@@ -33,9 +33,9 @@ var toastT;
 function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on")},2400)}
 
 /* ===================== estado ===================== */
-var S={perfiles:[],socios:[],pagos:[],gastos:[],asisDocs:[],asistencias:[],clases:[],combos:[],planes:[],profes:[],turnos:[],ejercicios:[],rutinas:[],asignaciones:[],rol:"invitado",uid:null,puedeEscribir:false};
+var S={perfiles:[],reservas:[],socios:[],pagos:[],gastos:[],asisDocs:[],asistencias:[],clases:[],combos:[],planes:[],profes:[],turnos:[],ejercicios:[],rutinas:[],asignaciones:[],rol:"invitado",uid:null,puedeEscribir:false};
 var sb=null,sesion=null,perfil=null;
-var filtroAcc="esperando";
+var filtroAcc="esperando",filtroAviso="porvencer",selAviso={},plantillaActual="vence";
 var filtroAl="todos";
 
 function plan(id){return S.planes.filter(function(p){return p.id===id})[0]||null}
@@ -84,15 +84,19 @@ var VIEWS=[
  {id:"caja",t:"Caja",ic:"M3.5 7.5h17v11h-17zM3.5 11.5h17M16.5 15H18"},
  {id:"clases",t:"Clases",ic:"M7 3v3M17 3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 6"},
  {id:"rutinas",t:"Rutinas",ic:"M4 9v6M20 9v6M7 6.5v11M17 6.5v11M7 12h10"},
+ {id:"micuenta",t:"Mi cuenta",ic:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"},
  {id:"entrenar",t:"Entrenar",ic:"M6.5 9.5h4l1 5h1l1-5h4M8 9.5V7a4 4 0 0 1 8 0v2.5M9 14.5v3a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3"},
+ {id:"avisos",t:"Avisos",ic:"M4 10v4h3l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"},
  {id:"accesos",t:"Accesos",ic:"M15 19v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V19M8.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 11l2 2 4-4"},
  {id:"ajustes",t:"Ajustes",ic:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4.6 15a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 19.4 11a2 2 0 1 1 0 4"}
 ];
-var NAV_ALUMNO=["entrenar","clases","ajustes"];
+var NAV_ALUMNO=["micuenta","entrenar","clases","ajustes"];
 function svgIc(d){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'}
 function visibles(){
   return VIEWS.filter(function(v){
     if(v.id==="accesos")return S.rol==="admin";
+    if(v.id==="avisos")return S.puedeEscribir;
+    if(v.id==="micuenta")return !!S.alumnoId;
     return S.rol!=="alumno"||NAV_ALUMNO.indexOf(v.id)>-1;
   });
 }
@@ -171,8 +175,8 @@ function necesitaEscritura(){if(S.puedeEscribir)return false;toast("Esta vista e
    Todo vive en la tabla "docs": una fila por registro, con la
    colección a la que pertenece y su contenido. Quién puede ver
    y escribir qué lo deciden las reglas de la base, no el navegador. */
-var COLECCIONES=["socios","pagos","gastos","asisDocs","clases","planes","profes","turnos","ejercicios","rutinas","asignaciones","combos"];
-var TABLA={socios:"socios",pagos:"pagos",gastos:"gastos",asisDocs:"asistencias",clases:"clases",
+var COLECCIONES=["config","reservas","socios","pagos","gastos","asisDocs","clases","planes","profes","turnos","ejercicios","rutinas","asignaciones","combos"];
+var TABLA={config:"config",reservas:"reservas",socios:"socios",pagos:"pagos",gastos:"gastos",asisDocs:"asistencias",clases:"clases",
   planes:"planes",profes:"profes",turnos:"turnos",ejercicios:"ejercicios",rutinas:"rutinas",
   asignaciones:"asignaciones",combos:"combos"};
 var CLAVE={};Object.keys(TABLA).forEach(function(k){CLAVE[TABLA[k]]=k});
@@ -245,6 +249,9 @@ function cargarTodo(){
       llegaron[f.coll]=(llegaron[f.coll]||0)+1;
     });
     aplanarAsis();
+    S.config=(S.config||[]).filter(function(c){return c.id==="avisos"})[0]||{};
+    var tx=$("#plantillaTxt");
+    if(tx&&!tx.dataset.tocado)tx.value=textoPlantilla(plantillaActual);
     renderTodo();
     return true;
   },function(e){console.warn(e);avisoFalla("No se pudo contactar la base.");return false});
@@ -393,6 +400,33 @@ function ficha(s){
   });
   box.appendChild(st);
 
+  var pagos=S.pagos.filter(function(p){return p.socioId===s.id})
+    .sort(function(a,b){return String(a.fecha)<String(b.fecha)?1:-1});
+  if(pagos.length){
+    box.appendChild(el("div","sec","Historial de pagos"));
+    var hp=el("div","card");hp.style.marginBottom="12px";
+    pagos.slice(0,14).forEach(function(p){
+      var r=el("div","row");r.style.cssText="padding:7px 0;border-top:1px solid var(--line)";
+      var g2=el("div","grow");
+      g2.appendChild(el("div","sub",fmtFecha(p.fecha)+(p.metodo?" · "+p.metodo:"")+(p.periodo?" · "+p.periodo:"")));
+      r.appendChild(g2);
+      var m=el("div","mt"+(vale(p)?" in":""),money(p.monto));
+      if(!vale(p)){m.style.textDecoration="line-through";m.style.color="var(--dim)"}
+      r.appendChild(m);
+      hp.appendChild(r);
+    });
+    if(pagos.length>14)hp.appendChild(el("p","muted","y "+(pagos.length-14)+" pagos más."));
+    var tot=pagos.filter(vale).reduce(function(a,p){return a+(Number(p.monto)||0)},0);
+    var rt=el("div","row");rt.style.cssText="padding:9px 0 0;border-top:1px solid var(--line);margin-top:4px";
+    rt.appendChild(el("div","nm grow","Total pagado"));
+    rt.appendChild(el("div","mt",money(tot)));
+    hp.appendChild(rt);
+    box.appendChild(hp);
+  }
+  if(s.editadoPor){
+    box.appendChild(el("p","muted","Última modificación: "+s.editadoPor+(s.editadoEl?" el "+fmtFecha(s.editadoEl):"")));
+  }
+
   if(S.puedeEscribir){
     var acc=el("div","grid");acc.style.gridTemplateColumns="1fr 1fr";
     var bp=el("button","btn ok","Cobrar");bp.onclick=function(){cerrarHoja();formPago(s)};
@@ -441,7 +475,9 @@ function formAlumno(s){
     var p=plan(f5.__input.value);
     var o={nombre:nombre,nro:f2.__input.value.trim(),dni:f3.__input.value.trim(),tel:f4.__input.value.trim(),
       mail:fm.__input.value.trim(),domicilio:fdo.__input.value.trim(),nac:fn.__input.value,planId:f5.__input.value,plan:p?p.nombre:"",profeId:f6.__input.value,vencimiento:f7.__input.value,
-      alta:s.alta||hoyISO(),desde:s.desde||hoyISO(),activo:s.activo!==false,bloqueado:!!s.bloqueado};
+      alta:s.alta||hoyISO(),desde:s.desde||hoyISO(),activo:s.activo!==false,bloqueado:!!s.bloqueado,
+      avisadoEl:s.avisadoEl||"",
+      editadoPor:(sesion&&sesion.user&&sesion.user.email)||"",editadoEl:hoyISO()};
     if(s.demo)o.demo=true;
     guardar("socios",s.id||uid(),o).then(function(ok){if(ok)toast(s.id?"Alumno actualizado":"Alumno dado de alta")});
   });
@@ -626,6 +662,7 @@ function cerrarTurno(){
 }
 function renderCaja(){
   renderTurno();
+  renderResumen();
   var m=$("#mesCaja").value||mesISO();
   var ps=S.pagos.filter(function(p){return String(p.fecha||"").slice(0,7)===m});
   var gs=S.gastos.filter(function(g){return String(g.fecha||"").slice(0,7)===m});
@@ -670,6 +707,70 @@ function anularMovimiento(coll,o){
       n.anulado=true;n.anuladoPor=quien;n.anuladoEl=hoyISO();
       guardar(coll,o.id,n).then(function(ok){if(ok)toast("Movimiento anulado")});
     });
+}
+
+/* Comparar con el mes anterior: el número solo no dice nada. */
+function mesAnterior(m){
+  var p=String(m).split("-"),a=+p[0],x=+p[1]-1;
+  if(x<1){x=12;a--}
+  return a+"-"+pad(x);
+}
+function renderResumen(){
+  var caja=$("#resumenMes");if(!caja)return;
+  caja.innerHTML="";
+  var m=$("#mesCaja").value||mesISO(),ant=mesAnterior(m);
+  var sumaPagos=function(mm){
+    return S.pagos.filter(function(p){return vale(p)&&String(p.fecha||"").slice(0,7)===mm})
+      .reduce(function(a,p){return a+(Number(p.monto)||0)},0);
+  };
+  var cuenta=function(arr,mm,campo){
+    return arr.filter(function(s){return String(s[campo]||"").slice(0,7)===mm}).length;
+  };
+  var fil=function(etiqueta,ahora,antes,fmt){
+    fmt=fmt||function(v){return String(v)};
+    var r=el("div","comp");
+    r.appendChild(el("div","et",etiqueta));
+    r.appendChild(el("div","nu",fmt(ahora)));
+    var dif=ahora-antes,cl="igual",txt="igual que el mes pasado";
+    if(antes===0&&ahora>0){cl="sube";txt="nuevo"}
+    else if(dif>0){cl="sube";txt="+"+(antes?Math.round(dif/antes*100)+"%":fmt(dif))}
+    else if(dif<0){cl="baja";txt=(antes?Math.round(dif/antes*100)+"%":"−"+fmt(-dif))}
+    var d=el("span","delta "+cl,txt);
+    r.appendChild(d);
+    caja.appendChild(r);
+  };
+  fil("Cobrado",sumaPagos(m),sumaPagos(ant),money);
+  fil("Altas nuevas",cuenta(S.socios,m,"alta"),cuenta(S.socios,ant,"alta"));
+  var asisMes=function(mm){return S.asistencias.filter(function(a){return String(a.fecha).slice(0,7)===mm}).length};
+  fil("Asistencias",asisMes(m),asisMes(ant));
+  var venceEn=function(mm){return S.socios.filter(function(s){return s.activo!==false&&String(s.vencimiento||"").slice(0,7)===mm}).length};
+  var r=el("div","comp");
+  r.appendChild(el("div","et","Vencen este mes"));
+  r.appendChild(el("div","nu",String(venceEn(m))));
+  caja.appendChild(r);
+
+  /* qué planes se venden */
+  var porPlan={};
+  S.pagos.filter(function(p){return vale(p)&&String(p.fecha||"").slice(0,7)===m}).forEach(function(p){
+    var s=S.socios.filter(function(x){return x.id===p.socioId})[0];
+    var k=(s&&s.plan)||"Sin plan";
+    porPlan[k]=(porPlan[k]||0)+(Number(p.monto)||0);
+  });
+  var lista=Object.keys(porPlan).map(function(k){return [k,porPlan[k]]}).sort(function(a,b){return b[1]-a[1]});
+  if(lista.length){
+    caja.appendChild(el("div","sec","De dónde vino la plata"));
+    var max=lista[0][1]||1;
+    lista.slice(0,6).forEach(function(p){
+      var row=el("div","ranking");
+      var et=el("div","sub");et.style.width="38%";et.textContent=p[0];
+      row.appendChild(et);
+      var bar=el("div","bar2"),i=el("i");i.style.width=Math.round(p[1]/max*100)+"%";bar.appendChild(i);
+      row.appendChild(bar);
+      var nu=el("div","sub");nu.style.whiteSpace="nowrap";nu.textContent=money(p[1]);
+      row.appendChild(nu);
+      caja.appendChild(row);
+    });
+  }
 }
 
 function formPago(s){
@@ -733,19 +834,91 @@ function renderDiasNav(){
     b.onclick=function(){diaSel=i;renderDiasNav();renderClases()};n.appendChild(b);
   });
 }
+/* La próxima vez que cae ese día de la semana, hoy incluido. */
+function fechaDelDia(d){
+  var hoy=new Date();hoy.setHours(0,0,0,0);
+  var dow=(hoy.getDay()+6)%7,delta=d-dow;
+  if(delta<0)delta+=7;
+  return hoyISO(new Date(hoy.getTime()+delta*86400000));
+}
+function idReserva(c,fecha,socioId){return c.id+"__"+fecha+"__"+socioId}
+function anotados(c,fecha){
+  return S.reservas.filter(function(r){return r.claseId===c.id&&r.fecha===fecha});
+}
+function miReserva(c,fecha){
+  if(!S.alumnoId)return null;
+  return anotados(c,fecha).filter(function(r){return r.socioId===S.alumnoId})[0]||null;
+}
+function anotarme(c,fecha){
+  if(!S.alumnoId){toast("Tu cuenta no está vinculada con tu ficha");return}
+  var s=S.socios.filter(function(x){return x.id===S.alumnoId})[0];
+  if(s){
+    var e=estado(s);
+    if(e.k==="vencidos"||e.k==="bloqueados"){toast("Tu cuota no está al día: hablá con el gimnasio");return}
+  }
+  var ya=miReserva(c,fecha);
+  if(ya){borrar("reservas",ya.id).then(function(ok){if(ok)toast("Te bajaste de la clase")});return}
+  var cupo=Number(c.cupo)||0;
+  if(cupo&&anotados(c,fecha).length>=cupo){toast("Esa clase ya está llena");return}
+  guardar("reservas",idReserva(c,fecha,S.alumnoId),{claseId:c.id,socioId:S.alumnoId,fecha:fecha,ts:Date.now()})
+    .then(function(ok){if(ok)toast("Anotado para el "+fmtFecha(fecha))});
+}
+function verAnotados(c,fecha){
+  var arr=anotados(c,fecha);
+  var box=el("div");
+  box.appendChild(el("p","muted",(c.nombre||"Clase")+" · "+fmtFecha(fecha)+" · "+arr.length+" de "+(c.cupo||"—")));
+  if(!arr.length)box.appendChild(el("p","empty","Todavía no se anotó nadie"));
+  else{
+    var ul=el("ul","clean");
+    arr.forEach(function(r){
+      var s=S.socios.filter(function(x){return x.id===r.socioId})[0];
+      var li=el("li");li.style.cssText="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)";
+      li.appendChild(el("div","av",iniciales(s?s.nombre:"?")));
+      var g=el("div","grow");
+      g.appendChild(el("div","nm",s?s.nombre:"Alumno dado de baja"));
+      if(s)g.appendChild(el("div","sub",estado(s).t));
+      li.appendChild(g);
+      if(S.puedeEscribir){
+        var x=el("button","btn g sm","Quitar");
+        x.onclick=function(){borrar("reservas",r.id).then(function(){cerrarHoja();toast("Lo bajaste de la clase")})};
+        li.appendChild(x);
+      }
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+  abrirHoja("Anotados",box,null);
+}
 function renderClases(){
   var box=$("#listaClases");box.innerHTML="";
+  var fecha=fechaDelDia(diaSel);
+  var fd=$("#fechaDia");
+  if(fd)fd.textContent="Mostrando el "+DIAS[diaSel]+" "+fmtFecha(fecha)+(fecha===hoyISO()?" · hoy":"");
   var arr=S.clases.filter(function(c){return Number(c.dia)===diaSel}).sort(function(a,b){return String(a.hora)<String(b.hora)?-1:1});
   if(!arr.length){box.appendChild(el("p","empty","No hay clases cargadas para "+DIAS[diaSel]));return}
   arr.forEach(function(c){
-    var d=el("div","cl");
+    var d=el("div","cl"),an=anotados(c,fecha).length,cupo=Number(c.cupo)||0;
     d.appendChild(el("div","hr num",c.hora||"—"));
     var g=el("div","grow"),pr=profe(c.profeId);
     g.appendChild(el("div","nm",c.nombre||"Clase"));
-    g.appendChild(el("div","sub",(pr?pr.nombre+" · ":"")+"cupo "+(c.cupo||"—")));
-    var bar=el("div","bar"),i=el("i");i.style.width="0%";bar.appendChild(i);g.appendChild(bar);
+    var lleno=cupo&&an>=cupo;
+    g.appendChild(el("div","sub",(pr?pr.nombre+" · ":"")+an+" de "+(cupo||"sin tope")+(lleno?" · completa":"")));
+    var bar=el("div","bar"),i=el("i");
+    i.style.width=cupo?Math.min(100,Math.round(an/cupo*100))+"%":"0%";
+    if(lleno)i.style.background="var(--warn)";
+    bar.appendChild(i);g.appendChild(bar);
     d.appendChild(g);
-    if(S.puedeEscribir){var e=el("button","btn g sm","Editar");e.onclick=function(){formClase(c)};d.appendChild(e)}
+    if(S.alumnoId){
+      var mia=miReserva(c,fecha);
+      var b=el("button","btn sm"+(mia?" g":""),mia?"Anotado ✓":(lleno?"Completa":"Anotarme"));
+      if(lleno&&!mia)b.disabled=true;
+      b.onclick=function(){anotarme(c,fecha)};
+      d.appendChild(b);
+    }
+    if(S.puedeEscribir){
+      var v=el("button","btn g sm","Anotados");v.onclick=function(){verAnotados(c,fecha)};d.appendChild(v);
+      var e=el("button","btn g sm","Editar");e.onclick=function(){formClase(c)};d.appendChild(e);
+    }
     box.appendChild(d);
   });
 }
@@ -1734,6 +1907,217 @@ $("#btnLimpiar").onclick=function(){
     toast("Datos de ejemplo borrados");
   });
 };
+/* ===================== MI CUENTA (lo que ve el alumno) ===================== */
+function renderMiCuenta(){
+  var box=$("#miCuentaBox");if(!box)return;
+  box.innerHTML="";
+  if(!S.alumnoId){box.appendChild(el("p","empty","Tu cuenta todavía no está vinculada con tu ficha. Pedíselo a la administración del gimnasio."));return}
+  var s=S.socios.filter(function(x){return x.id===S.alumnoId})[0];
+  if(!s){box.appendChild(el("p","empty","No encontramos tu ficha. Avisale a la administración."));return}
+
+  var e=estado(s),d=diasHasta(s.vencimiento),rest=ingresosRestantes(s);
+  var clase=e.k==="al-dia"?"ok":(e.k==="por-vencer"?"warn":"bad");
+  var caja=el("div","estado-grande "+clase);
+  var titulo=e.k==="al-dia"?"Al día":(e.k==="por-vencer"?(d===0?"Vence hoy":"Vence en "+d+" días")
+            :(e.k==="bloqueados"?"Acceso bloqueado":(e.k==="inactivos"?"Inactivo":"Cuota vencida")));
+  caja.appendChild(el("div","t",titulo));
+  var sub=e.k==="bloqueados"?"Hablá con la administración del gimnasio."
+        :(s.vencimiento?("Tu cuota "+(d!==null&&d<0?"venció":"vence")+" el "+fmtFecha(s.vencimiento)):"No tenés un vencimiento cargado.");
+  caja.appendChild(el("div","s",sub));
+  box.appendChild(caja);
+
+  var asis=S.asistencias.filter(function(a){return a.socioId===s.id});
+  var mes=mesISO();
+  var esteMes=asis.filter(function(a){return String(a.fecha).slice(0,7)===mes}).length;
+  var mini=el("div","mini");
+  [[rest===null?"libre":String(rest),"Clases que te quedan"],
+   [String(esteMes),"Veniste este mes"],
+   [s.plan||"—","Tu plan"],
+   [String(asis.length),"Veces en total"]].forEach(function(p){
+    var dv=el("div");
+    var v=el("div","v");v.textContent=p[0];
+    if(String(p[0]).length>8)v.style.fontSize="16px";
+    dv.appendChild(v);dv.appendChild(el("div","l",p[1]));mini.appendChild(dv);
+  });
+  box.appendChild(mini);
+
+  var ult=asis.sort(function(a,b){return a.fecha<b.fecha?1:-1}).slice(0,10);
+  box.appendChild(el("div","sec","Tus últimas veces"));
+  var c=el("div","card");
+  if(!ult.length)c.appendChild(el("p","empty","Todavía no registraste ninguna entrada."));
+  else{
+    var ul=el("ul","clean");
+    ult.forEach(function(a){
+      var li=el("li");li.style.cssText="padding:9px 0;border-top:1px solid var(--line)";
+      var t=a.ts?new Date(a.ts):null;
+      li.textContent=fmtFecha(a.fecha)+(t?"  ·  "+pad(t.getHours())+":"+pad(t.getMinutes()):"");
+      ul.appendChild(li);
+    });
+    c.appendChild(ul);
+  }
+  box.appendChild(c);
+  box.appendChild(el("p","muted","Si algo de esto no coincide, avisale a la administración del gimnasio."));
+}
+
+/* ===================== AVISOS POR WHATSAPP =====================
+   No se puede mandar solo: WhatsApp no deja que una página envíe
+   mensajes por vos. Lo que sí se puede es abrir el chat de cada
+   persona con el texto ya escrito, que es casi igual de rápido y
+   no pone en riesgo el número del gimnasio. */
+var PLANTILLAS={
+  vence:{t:"Aviso de vencimiento",m:"Hola {nombre}! Te escribo de {gimnasio}. Tu cuota del plan {plan} vence el {vence}. Cuando quieras pasás y la renovamos. Te esperamos!"},
+  vencido:{t:"Cuota vencida",m:"Hola {nombre}! Te escribo de {gimnasio}. Se te venció la cuota el {vence} y todavía no la renovaste. Pasá cuando puedas asi seguís entrenando. Cualquier cosa avisanos!"},
+  vuelta:{t:"Invitación a volver",m:"Hola {nombre}! Te extrañamos en {gimnasio}. Hace rato que no te vemos por el gimnasio. Si querés volver, escribinos y arreglamos. Te esperamos!"},
+  libre:{t:"Mensaje libre",m:"Hola {nombre}! "}
+};
+function nombreGim(){return "BBOXING"}
+
+/* WhatsApp necesita el número en formato internacional. En Argentina
+   los celulares llevan un 9 después del 54 que las planillas casi nunca
+   traen, así que lo agregamos. El número final se muestra en pantalla
+   para que se vea si quedó mal. */
+function telWhatsapp(tel){
+  var d=String(tel||"").replace(/\D/g,"");
+  if(!d)return "";
+  if(d.indexOf("54")===0){
+    var resto=d.slice(2);
+    if(resto.indexOf("9")===0)return d;
+    if(resto.indexOf("15")===0)resto=resto.slice(2);
+    return "549"+resto;
+  }
+  if(d.length>=10&&d.length<=11)return "549"+d;
+  return d;
+}
+function armarMensaje(txt,s){
+  var p=plan(s.planId),rest=ingresosRestantes(s),d=diasHasta(s.vencimiento);
+  return String(txt||"")
+    .replace(/\{nombre\}/g,(s.nombre||"").split(" ")[0])
+    .replace(/\{nombrecompleto\}/g,s.nombre||"")
+    .replace(/\{vence\}/g,fmtFecha(s.vencimiento))
+    .replace(/\{dias\}/g,d===null?"—":(d<0?("hace "+Math.abs(d)+" días"):(d===0?"hoy":"en "+d+" días")))
+    .replace(/\{plan\}/g,s.plan||(p?p.nombre:"—"))
+    .replace(/\{clases\}/g,rest===null?"sin tope":String(rest))
+    .replace(/\{gimnasio\}/g,nombreGim());
+}
+function candidatosAviso(){
+  var act=S.socios.filter(function(s){return s.activo!==false});
+  if(filtroAviso==="todos")return act;
+  return act.filter(function(s){
+    var d=diasHasta(s.vencimiento);
+    if(d===null)return filtroAviso==="vencidos";
+    if(filtroAviso==="vencidos")return d<0;
+    if(filtroAviso==="hoy")return d===0;
+    return d>=0&&d<=5;
+  });
+}
+function avisadoHoy(s){return s.avisadoEl===hoyISO()}
+function marcarAvisado(s){
+  var o={};for(var k in s)if(k!=="id")o[k]=s[k];
+  o.avisadoEl=hoyISO();
+  guardar("socios",s.id,o);
+}
+function abrirWhatsapp(s){
+  var tel=telWhatsapp(s.tel);
+  if(!tel){toast(s.nombre.split(" ")[0]+" no tiene teléfono cargado");return}
+  var msg=armarMensaje($("#plantillaTxt").value,s);
+  var url="https://wa.me/"+tel+"?text="+encodeURIComponent(msg);
+  var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  marcarAvisado(s);
+}
+function renderAvisos(){
+  var ul=$("#listaAvisos");if(!ul)return;
+  var sel=$("#plantillaSel");
+  if(sel&&!sel.options.length){
+    Object.keys(PLANTILLAS).forEach(function(k){
+      var o=el("option",null,PLANTILLAS[k].t);o.value=k;sel.appendChild(o);
+    });
+    sel.value=plantillaActual;
+    if(!$("#plantillaTxt").value)$("#plantillaTxt").value=textoPlantilla(plantillaActual);
+  }
+  ul.innerHTML="";
+  var arr=candidatosAviso().sort(function(a,b){
+    var da=diasHasta(a.vencimiento),db=diasHasta(b.vencimiento);
+    if(da===null)return 1; if(db===null)return -1;
+    return da-db;
+  });
+  var n=0;
+  arr.forEach(function(s){if(selAviso[s.id])n++});
+  $("#contSel").textContent=n+" de "+arr.length;
+  if(!arr.length){ul.appendChild(el("li","empty","Nadie en este filtro. Buena señal."));return}
+  arr.forEach(function(s){
+    var li=el("li","av-li");
+    var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!selAviso[s.id];
+    cb.onchange=function(){if(cb.checked)selAviso[s.id]=1;else delete selAviso[s.id];renderAvisos()};
+    li.appendChild(cb);
+    var g=el("div","grow");
+    g.appendChild(el("div","nm",s.nombre));
+    var e=estado(s),tel=telWhatsapp(s.tel);
+    var sub=el("div","tel");
+    sub.textContent=(tel?("+"+tel):"sin teléfono")+" · "+e.t+(avisadoHoy(s)?" · avisado hoy":"");
+    g.appendChild(sub);
+    li.appendChild(g);
+    if(tel){
+      var b=el("button","wsp"+(avisadoHoy(s)?" listo":""),avisadoHoy(s)?"Reenviar":"WhatsApp");
+      b.onclick=function(){abrirWhatsapp(s)};
+      li.appendChild(b);
+    }else li.appendChild(el("span","pill bad","sin tel"));
+    ul.appendChild(li);
+  });
+}
+function textoPlantilla(k){
+  var g=S.config&&S.config.plantillas&&S.config.plantillas[k];
+  return g||PLANTILLAS[k].m;
+}
+function conectarAvisos(){
+  $("#filtroAvisos").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-v]");if(!b)return;
+    filtroAviso=b.dataset.v;selAviso={};
+    $$("button",this).forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
+    renderAvisos();
+  });
+  $("#plantillaSel").onchange=function(){
+    plantillaActual=this.value;
+    $("#plantillaTxt").value=textoPlantilla(plantillaActual);
+  };
+  $("#btnTodos").onclick=function(){candidatosAviso().forEach(function(s){if(telWhatsapp(s.tel))selAviso[s.id]=1});renderAvisos()};
+  $("#btnNinguno").onclick=function(){selAviso={};renderAvisos()};
+  $("#btnSinAvisar").onclick=function(){
+    selAviso={};
+    candidatosAviso().forEach(function(s){if(telWhatsapp(s.tel)&&!avisadoHoy(s))selAviso[s.id]=1});
+    renderAvisos();
+  };
+  $("#btnVerPrevia").onclick=function(){
+    var arr=candidatosAviso();
+    if(!arr.length){toast("No hay nadie para previsualizar");return}
+    var s=arr.filter(function(x){return selAviso[x.id]})[0]||arr[0];
+    var box=el("div");
+    box.appendChild(el("p","muted","Así le va a llegar a "+s.nombre+":"));
+    var c=el("div","card");c.style.whiteSpace="pre-wrap";c.textContent=armarMensaje($("#plantillaTxt").value,s);
+    box.appendChild(c);
+    abrirHoja("Vista previa",box,null);
+  };
+  $("#btnGuardarPlantilla").onclick=function(){
+    if(necesitaEscritura())return;
+    var pl={};
+    if(S.config&&S.config.plantillas)for(var k in S.config.plantillas)pl[k]=S.config.plantillas[k];
+    pl[plantillaActual]=$("#plantillaTxt").value;
+    guardar("config","avisos",{plantillas:pl}).then(function(ok){if(ok)toast("Mensaje guardado")});
+  };
+  $("#btnEnviarTanda").onclick=function(){
+    var arr=candidatosAviso().filter(function(s){return selAviso[s.id]&&telWhatsapp(s.tel)});
+    if(!arr.length){toast("Marcá al menos un alumno");return}
+    var s=arr[0];
+    abrirWhatsapp(s);
+    delete selAviso[s.id];
+    setTimeout(function(){
+      renderAvisos();
+      var quedan=candidatosAviso().filter(function(x){return selAviso[x.id]&&telWhatsapp(x.tel)}).length;
+      toast(quedan?("Enviá ese y volvé: quedan "+quedan):"Era el último");
+    },400);
+  };
+}
+
 /* ===================== ACCESOS =====================
    Cuentas que se registraron. Vincular una cuenta con la ficha de un
    alumno es lo que la habilita: sin eso, la base no le muestra nada. */
@@ -1843,7 +2227,7 @@ function renderDiag(){
 /* ===================== ARRANQUE ===================== */
 function renderTodo(){
   renderPanel();renderAlumnos();renderAsis();renderClases();renderCaja();
-  renderPlanes();renderProfes();renderCombos();renderEjercicios();renderRutinas();renderMiRutina();renderAccesos();renderAvisoRespaldo();renderDiag();
+  renderPlanes();renderProfes();renderCombos();renderEjercicios();renderRutinas();renderMiRutina();renderMiCuenta();renderAccesos();renderAvisos();renderAvisoRespaldo();renderDiag();
 }
 function pintarQuien(){
   var txt=S.rol==="admin"?"Administración":S.rol==="staff"?"Recepción / profe":S.rol==="alumno"?"Alumno":"Visitante";
@@ -1855,7 +2239,8 @@ function pintarQuien(){
   });
 }
 $("#hoyTxt").textContent=new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
-renderDiasNav();pintarCfg();notaVoz();construirNav();pintarQuien();pintarDni();
+renderDiasNav();pintarCfg();notaVoz();construirNav();pintarQuien();pintarDni();conectarAvisos();
+$("#plantillaTxt").addEventListener("input",function(){this.dataset.tocado="1"});
 ir(vistaDelHash()||"panel");
 
 renderTodo();
