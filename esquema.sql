@@ -39,6 +39,13 @@ create trigger al_crear_usuario
   for each row execute function public.crear_perfil();
 
 
+-- si ya había usuarios creados antes de correr esto, les damos perfil ahora,
+-- así el orden en que se hicieron las cosas no importa
+insert into public.perfiles (id, nombre)
+select id, email from auth.users
+on conflict (id) do nothing;
+
+
 -- ------------------------------------------------------------
 --  2. FUNCIONES DE PERMISO
 --  Van con security definer para que las políticas no se llamen
@@ -177,8 +184,9 @@ $$;
 --  desde la pantalla de ingreso del sistema. Volvé acá, cambiá el
 --  mail por el tuyo y corré solo estas dos líneas:
 --
---     update public.perfiles set rol = 'admin'
---     where id = (select id from auth.users where email = 'tu@mail.com');
+--     insert into public.perfiles (id, rol, nombre)
+--     select id, 'admin', email from auth.users where email = 'tu@mail.com'
+--     on conflict (id) do update set rol = 'admin';
 --
 --  Eso te convierte en administrador. Sin eso entrás como alumno
 --  y no ves nada de la administración.

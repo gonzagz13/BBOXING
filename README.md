@@ -40,8 +40,9 @@ Vas a entrar como alumno, que es lo que recibe todo usuario nuevo. Para converti
 en administrador, volvé al **SQL Editor** de Supabase y corré esto con tu correo:
 
 ```sql
-update public.perfiles set rol = 'admin'
-where id = (select id from auth.users where email = 'tu@mail.com');
+insert into public.perfiles (id, rol, nombre)
+select id, 'admin', email from auth.users where email = 'tu@mail.com'
+on conflict (id) do update set rol = 'admin';
 ```
 
 Recargá la página y ya vas a ver toda la administración.
@@ -66,8 +67,9 @@ Para dar de alta a alguien del personal, que cree su cuenta desde la pantalla de
 ingreso y después corré en el SQL Editor:
 
 ```sql
-update public.perfiles set rol = 'staff'
-where id = (select id from auth.users where email = 'recepcion@mail.com');
+insert into public.perfiles (id, rol, nombre)
+select id, 'staff', email from auth.users where email = 'recepcion@mail.com'
+on conflict (id) do update set rol = 'staff';
 ```
 
 Para vincular la cuenta de un alumno con su ficha, y que vea sus rutinas:
