@@ -128,12 +128,14 @@ drop policy if exists docs_staff on public.docs;
 create policy docs_staff on public.docs
   for all using (public.es_staff()) with check (public.es_staff());
 
--- docs: el alumno SOLO LEE el catálogo común y lo que es suyo.
--- No puede escribir nada ni ver los datos de otros alumnos.
+-- docs: el alumno SOLO LEE, y solo si vos lo vinculaste a una ficha.
+-- Una cuenta recién creada no ve absolutamente nada hasta que le
+-- asignes un alumno_id en su perfil. Nunca puede escribir, ni ver
+-- los datos de otros alumnos.
 drop policy if exists docs_alumno on public.docs;
 create policy docs_alumno on public.docs
   for select using (
-    auth.uid() is not null
+    public.mi_alumno() is not null
     and (
       coll in ('rutinas','ejercicios','combos','clases','planes')
       or (coll = 'socios' and id = public.mi_alumno())
