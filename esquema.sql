@@ -161,6 +161,24 @@ grant execute on function public.mi_alumno() to anon, authenticated;
 
 
 -- ------------------------------------------------------------
+--  4 ter. RESERVAS DE CLASES
+--  El alumno necesita poder anotarse y bajarse solo. Puede ver
+--  cuántos hay anotados, pero escribir únicamente lo suyo.
+-- ------------------------------------------------------------
+drop policy if exists reservas_ver on public.docs;
+create policy reservas_ver on public.docs
+  for select using (public.mi_alumno() is not null and coll = 'reservas');
+
+drop policy if exists reservas_anotarse on public.docs;
+create policy reservas_anotarse on public.docs
+  for insert with check (coll = 'reservas' and data->>'socioId' = public.mi_alumno());
+
+drop policy if exists reservas_bajarse on public.docs;
+create policy reservas_bajarse on public.docs
+  for delete using (coll = 'reservas' and data->>'socioId' = public.mi_alumno());
+
+
+-- ------------------------------------------------------------
 --  5. FOTOS DE LOS EJERCICIOS
 -- ------------------------------------------------------------
 insert into storage.buckets (id, name, public)
