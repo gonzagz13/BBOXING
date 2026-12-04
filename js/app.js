@@ -78,17 +78,17 @@ function ingresosRestantes(s){
 
 /* ===================== navegación ===================== */
 var VIEWS=[
- {id:"panel",t:"Panel",ic:"M3 10.5 12 4l9 6.5M5.5 9.5V20h13V9.5"},
- {id:"alumnos",t:"Alumnos",ic:"M16 19v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V19M9.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 19v-1.5a4 4 0 0 0-3-3.8M16.5 4a3 3 0 0 1 0 5.9"},
- {id:"puerta",t:"Puerta",ic:"M14 20H5.5V4H14M11 12h9M17 9l3 3-3 3"},
- {id:"caja",t:"Caja",ic:"M3.5 7.5h17v11h-17zM3.5 11.5h17M16.5 15H18"},
- {id:"clases",t:"Clases",ic:"M7 3v3M17 3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 6"},
- {id:"rutinas",t:"Rutinas",ic:"M4 9v6M20 9v6M7 6.5v11M17 6.5v11M7 12h10"},
- {id:"micuenta",t:"Mi cuenta",ic:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"},
- {id:"entrenar",t:"Entrenar",ic:"M6.5 9.5h4l1 5h1l1-5h4M8 9.5V7a4 4 0 0 1 8 0v2.5M9 14.5v3a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3"},
- {id:"avisos",t:"Avisos",ic:"M4 10v4h3l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"},
- {id:"accesos",t:"Accesos",ic:"M15 19v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V19M8.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 11l2 2 4-4"},
- {id:"ajustes",t:"Ajustes",ic:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4.6 15a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 19.4 11a2 2 0 1 1 0 4"}
+ {id:"panel",k:"p",t:"Panel",ic:"M3 10.5 12 4l9 6.5M5.5 9.5V20h13V9.5"},
+ {id:"alumnos",k:"a",t:"Alumnos",ic:"M16 19v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V19M9.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 19v-1.5a4 4 0 0 0-3-3.8M16.5 4a3 3 0 0 1 0 5.9"},
+ {id:"puerta",k:"u",t:"Puerta",ic:"M14 20H5.5V4H14M11 12h9M17 9l3 3-3 3"},
+ {id:"caja",k:"c",t:"Caja",ic:"M3.5 7.5h17v11h-17zM3.5 11.5h17M16.5 15H18"},
+ {id:"clases",k:"l",t:"Clases",ic:"M7 3v3M17 3v3M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 6"},
+ {id:"rutinas",k:"r",t:"Rutinas",ic:"M4 9v6M20 9v6M7 6.5v11M17 6.5v11M7 12h10"},
+ {id:"micuenta",k:"m",t:"Mi cuenta",ic:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"},
+ {id:"entrenar",k:"e",t:"Entrenar",ic:"M6.5 9.5h4l1 5h1l1-5h4M8 9.5V7a4 4 0 0 1 8 0v2.5M9 14.5v3a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3"},
+ {id:"avisos",k:"v",t:"Avisos",ic:"M4 10v4h3l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"},
+ {id:"accesos",k:"s",t:"Accesos",ic:"M15 19v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V19M8.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 11l2 2 4-4"},
+ {id:"ajustes",k:"j",t:"Ajustes",ic:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4.6 15a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 19.4 11a2 2 0 1 1 0 4"}
 ];
 var NAV_ALUMNO=["micuenta","entrenar","clases","ajustes"];
 function svgIc(d){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'}
@@ -108,10 +108,19 @@ function construirNav(){
   var im=el("img");im.src="logo-full.png";im.alt="BBOXING";im.style.width="100%";im.style.display="block";
   sb.appendChild(im);side.appendChild(sb);
   visibles().forEach(function(v){
-    var b=el("button","nb");b.innerHTML=svgIc(v.ic)+"<span></span>";b.lastChild.textContent=v.t;b.dataset.go=v.id;side.appendChild(b);
+    var b=el("button","nb");b.innerHTML=svgIc(v.ic)+"<span></span>";b.lastChild.textContent=v.t;b.dataset.go=v.id;
+    if(v.k){var kk=el("kbd",null,v.k.toUpperCase());kk.className="tecla";b.appendChild(kk)}
+    b.title=v.t+"  (G luego "+v.k.toUpperCase()+")";
+    side.appendChild(b);
     var b2=el("button");b2.innerHTML=svgIc(v.ic)+"<span></span>";b2.lastChild.textContent=v.t;b2.dataset.go=v.id;bot.appendChild(b2);
   });
   side.appendChild(el("div","sp"));
+  var ay=el("button","btn-ayuda");
+  ay.innerHTML="";
+  var kk2=el("kbd",null,"?");ay.appendChild(kk2);
+  ay.appendChild(el("span",null,"Atajos de teclado"));
+  ay.onclick=ayudaAtajos;
+  side.appendChild(ay);
   var w2=el("div","who");w2.id="who2";side.appendChild(w2);
   if(!bot.parentNode)document.body.appendChild(bot);
   pintarQuien();
@@ -135,6 +144,108 @@ function vistaDelHash(){
   return h;
 }
 window.addEventListener("hashchange",function(){ir(vistaDelHash()||"panel")});
+
+/* ===================== ATAJOS DE TECLADO =====================
+   Pensados para recepción: con gente esperando, mover la mano al mouse
+   cuesta. G y una letra para ir a cualquier parte, N para crear lo que
+   corresponda a la pantalla donde estás, barra para buscar. */
+function vistaActual(){
+  var v=document.querySelector(".view.on");
+  return v?v.id.replace(/^v-/,""):"";
+}
+function enCampo(t){
+  if(!t)return false;
+  if(t.isContentEditable)return true;
+  var n=(t.tagName||"").toUpperCase();
+  return n==="INPUT"||n==="TEXTAREA"||n==="SELECT";
+}
+function botonNuevo(){
+  var v=vistaActual();
+  if(v==="alumnos")return $("#btnNuevoAlumno");
+  if(v==="clases")return $("#btnNuevaClase");
+  if(v==="caja")return $("#btnPago");
+  if(v==="ajustes")return $("#btnNuevoPlan");
+  if(v==="entrenar")return $("#btnGenRut");
+  if(v==="rutinas")return $("#paneEjercicios").hidden?$("#btnNuevaRut"):$("#btnNuevoEj");
+  return null;
+}
+function campoBusqueda(){
+  var v=vistaActual();
+  if(v==="alumnos")return $("#qAl");
+  if(v==="puerta")return null;
+  if(v==="rutinas"&&!$("#paneEjercicios").hidden)return $("#qEj");
+  return null;
+}
+function ayudaAtajos(){
+  var box=el("div"),g=el("div","ayuda-at");
+  function fila(teclas,desc){
+    var t=el("div","t");
+    teclas.split(" ").forEach(function(k,i){
+      if(i){var mas=el("span",null," luego ");mas.style.cssText="color:var(--dim);font-size:11px";t.appendChild(mas)}
+      t.appendChild(el("kbd",null,k));
+    });
+    g.appendChild(t);g.appendChild(el("div","d",desc));
+  }
+  function grupo(t){g.appendChild(el("div","g",t))}
+  grupo("Ir a");
+  visibles().forEach(function(v){if(v.k)fila("G "+v.k.toUpperCase(),v.t)});
+  grupo("Hacer");
+  fila("N","Crear lo que corresponda a la pantalla donde estés");
+  if(S.puedeEscribir){
+    fila("C","Cobrar una cuota, desde donde estés");
+    fila("D","Abrir la puerta y empezar a marcar un documento");
+  }
+  fila("/","Ir al buscador de la pantalla");
+  fila("?","Ver esta ayuda");
+  fila("Esc","Cerrar lo que esté abierto");
+  grupo("En la puerta");
+  fila("0-9","Marcar el documento");
+  fila("Enter","Validar");
+  fila("Esc","Limpiar");
+  box.appendChild(g);
+  box.appendChild(el("p","muted","Los atajos no funcionan mientras escribís en un campo. Tocá Escape para salir del campo y volver a usarlos."));
+  abrirHoja("Atajos de teclado",box,null);
+}
+var esperaG=null;
+document.addEventListener("keydown",function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  var hoja=$("#sheetBg").classList.contains("on");
+  var pantalla=$("#fsTimer").classList.contains("on")||$("#fsGuia").classList.contains("on");
+  if(e.key==="Escape"){
+    if(esperaG){clearTimeout(esperaG);esperaG=null;return}
+    if(enCampo(e.target)){e.target.blur();return}
+    return;
+  }
+  if(enCampo(e.target)||hoja||pantalla)return;
+
+  /* G y una letra: ir a una sección */
+  if(esperaG){
+    clearTimeout(esperaG);esperaG=null;
+    var dest=visibles().filter(function(v){return v.k===e.key.toLowerCase()})[0];
+    if(dest){ir(dest.id);toast(dest.t);e.preventDefault()}
+    return;
+  }
+  if(e.key==="g"||e.key==="G"){
+    esperaG=setTimeout(function(){esperaG=null},1400);
+    toast("G… ahora la letra de la sección");
+    e.preventDefault();return;
+  }
+  if(e.key==="?"){ayudaAtajos();e.preventDefault();return}
+  if(e.key==="/"){
+    var c=campoBusqueda();
+    if(c){c.focus();c.select&&c.select();e.preventDefault()}
+    return;
+  }
+  /* en la puerta los números son del documento, no atajos */
+  if(vistaActual()==="puerta")return;
+  if(e.key==="n"||e.key==="N"){
+    var b=botonNuevo();
+    if(b){b.click();e.preventDefault()}
+    return;
+  }
+  if((e.key==="c"||e.key==="C")&&S.puedeEscribir){formPago(null);e.preventDefault();return}
+  if((e.key==="d"||e.key==="D")&&S.puedeEscribir){ir("puerta");e.preventDefault();return}
+});
 
 /* ===================== hoja modal ===================== */
 function abrirHoja(titulo,contenido,onOk,okTxt){
