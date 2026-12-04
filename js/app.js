@@ -187,6 +187,14 @@ function guardar(coll,doc,obj){
     return true;
   },function(e){console.warn(e);toast("No se pudo guardar");return false});
 }
+function guardarVarios(coll,items){
+  if(!sb||!items.length)return Promise.resolve(true);
+  var filas=items.map(function(it){return {coll:coll,id:String(it.id),data:it.data}});
+  return sb.from("docs").upsert(filas,{onConflict:"coll,id"}).then(function(r){
+    if(r.error){console.warn("guardarVarios "+coll,r.error);toast("No se pudo guardar todo");return false}
+    return true;
+  },function(e){console.warn(e);return false});
+}
 function borrar(coll,doc){
   if(!sb)return Promise.resolve(false);
   return sb.from("docs").delete().eq("coll",coll).eq("id",String(doc)).then(function(r){
@@ -1571,10 +1579,60 @@ function renderPlanes(){
     var g=el("div","grow");g.appendChild(el("div","nm",p.nombre));
     g.appendChild(el("div","sub",(Number(p.dias)||30)+" días · "+(Number(p.ingresos)?p.ingresos+" ingresos":"ingresos libres")));
     r.appendChild(g);r.appendChild(el("div","mt",money(p.precio)));
-    if(S.puedeEscribir){var e=el("button","btn g sm","Editar");e.onclick=function(){formPlan(p)};r.appendChild(e)}
+    if(S.puedeEscribir){
+      var e=el("button","btn g sm","Editar");e.onclick=function(){formPlan(p)};r.appendChild(e);
+      var x=el("button","btn g sm","×");x.setAttribute("aria-label","Borrar plan");
+      x.onclick=function(){borrarPlan(p)};r.appendChild(x);
+    }
     box.appendChild(r);
   });
 }
+/* Un plan puede estar en uso. Borrarlo sin más dejaría a esos alumnos sin
+   saber cuántos ingresos les tocan ni cuánto renovarles al cobrar, así que
+   primero se los mueve. */
+function alumnosDelPlan(p){
+  return S.socios.filter(function(s){
+    if(s.planId)return s.planId===p.id;
+    return norm(s.plan||"")===norm(p.nombre||"");
+  });
+}
+function borrarPlan(p){
+  var usan=alumnosDelPlan(p),box=el("div");
+  if(!usan.length){
+    box.appendChild(el("p","muted","No lo usa ningún alumno, así que se borra sin consecuencias."));
+    abrirHoja("Borrar «"+p.nombre+"»",box,function(){
+      borrar("planes",p.id).then(function(ok){if(ok)toast("Plan borrado")});
+    },"Borrar");
+    return;
+  }
+  box.appendChild(el("p","muted","Lo usan "+usan.length+" alumnos. Decime a qué plan los paso antes de borrarlo. Si los dejás sin plan, el sistema no va a saber cuántos ingresos les corresponden ni cuánto renovarles cuando cobres."));
+  var opts=S.planes.filter(function(x){return x.id!==p.id})
+    .map(function(x){return {v:x.id,t:x.nombre+" · "+money(x.precio)}})
+    .concat([{v:"",t:"Dejarlos sin plan"}]);
+  var f=campo("Pasar esos "+usan.length+" alumnos a","select",{__opts:opts},opts[0]?opts[0].v:"");
+  box.appendChild(f);
+  var ver=el("p","muted");
+  ver.textContent="Son: "+usan.slice(0,6).map(function(s){return s.nombre}).join(", ")+(usan.length>6?" y "+(usan.length-6)+" más.":".");
+  box.appendChild(ver);
+  abrirHoja("Borrar «"+p.nombre+"»",box,function(){
+    var np=f.__input.value?plan(f.__input.value):null;
+    var cambios=usan.map(function(s){
+      var o={};for(var k in s)if(k!=="id")o[k]=s[k];
+      o.planId=np?np.id:"";o.plan=np?np.nombre:"";
+      return {id:s.id,data:o};
+    });
+    guardarVarios("socios",cambios).then(function(ok){
+      if(!ok)return;
+      borrar("planes",p.id).then(function(ok2){
+        if(!ok2)return;
+        cargarTodo().then(function(){
+          toast("Plan borrado · "+usan.length+" alumnos pasaron a "+(np?np.nombre:"sin plan"));
+        });
+      });
+    });
+  },"Borrar");
+}
+
 function formPlan(p){
   p=p||{};
   var box=el("div");
@@ -1583,6 +1641,13 @@ function formPlan(p){
   var f3=campo("Vigencia en días","input",{type:"number",min:"1"},p.dias||30);
   var f4=campo("Cantidad de ingresos (0 = libre)","input",{type:"number",min:"0"},p.ingresos||0);
   [f1,f2,f3,f4].forEach(function(f){box.appendChild(f)});
+  if(p.id){
+    var usan=alumnosDelPlan(p);
+    box.appendChild(el("p","muted",usan.length?("Lo usan "+usan.length+" alumnos."):"No lo usa ningún alumno."));
+    var bb=el("button","btn g wide","Borrar este plan");
+    bb.onclick=function(){cerrarHoja();setTimeout(function(){borrarPlan(p)},20)};
+    box.appendChild(bb);
+  }
   abrirHoja(p.id?"Editar servicio":"Nuevo servicio",box,function(){
     var n=f1.__input.value.trim();if(!n){toast("Falta el nombre");return false}
     guardar("planes",p.id||uid(),{nombre:n,precio:Number(f2.__input.value)||0,dias:Number(f3.__input.value)||30,ingresos:Number(f4.__input.value)||0})
