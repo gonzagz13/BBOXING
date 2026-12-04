@@ -257,18 +257,54 @@ function avisoFalla(txt){
 }
 
 /* ===================== PANEL ===================== */
+/* un número que llega contando en vez de aparecer de golpe */
+function sinMovimiento(){
+  try{return window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}
+}
+function ponerNumero(n,valor,fmt){
+  if(!n)return;
+  fmt=fmt||function(v){return String(Math.round(v))};
+  var hasta=Number(valor)||0,desde=Number(n.dataset.v);
+  if(isNaN(desde))desde=0;
+  n.dataset.v=hasta;
+  if(desde===hasta||sinMovimiento()||!window.requestAnimationFrame){n.textContent=fmt(hasta);return}
+  var t0=null,dur=560;
+  function paso(t){
+    if(t0===null)t0=t;
+    var k=Math.min(1,(t-t0)/dur);
+    k=1-Math.pow(1-k,3);
+    n.textContent=fmt(desde+(hasta-desde)*k);
+    if(k<1)requestAnimationFrame(paso);
+  }
+  requestAnimationFrame(paso);
+}
+/* onda que sale del punto que tocaste */
+document.addEventListener("click",function(e){
+  var b=e.target.closest(".btn");
+  if(!b||sinMovimiento())return;
+  try{
+    var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),o=document.createElement("span");
+    o.className="onda";
+    o.style.width=o.style.height=d+"px";
+    o.style.left=(e.clientX-r.left-d/2)+"px";
+    o.style.top=(e.clientY-r.top-d/2)+"px";
+    b.appendChild(o);
+    setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},560);
+  }catch(err){}
+},true);
+
 function renderPanel(){
   var dm=S.socios.filter(function(s){return s.demo}).length;
   $("#demoNota").textContent=dm?("Hay "+dm+" alumnos de ejemplo para que puedas probar. Se borran desde Ajustes."):"";
   var act=S.socios.filter(function(s){return s.activo!==false});
-  $("#kAl").textContent=act.length;
+  ponerNumero($("#kAl"),act.length);
   var venc=act.filter(function(s){return estado(s).k==="vencidos"});
-  $("#kVenc").textContent=venc.length;
+  ponerNumero($("#kVenc"),venc.length);
   $("#kVencBox").classList.toggle("alert",venc.length>0);
   var h=hoyISO();
-  $("#kAsis").textContent=S.asistencias.filter(function(a){return a.fecha===h}).length;
+  ponerNumero($("#kAsis"),S.asistencias.filter(function(a){return a.fecha===h}).length);
   var m=mesISO();
-  $("#kCaja").textContent=money(S.pagos.filter(function(p){return String(p.fecha||"").slice(0,7)===m}).reduce(function(a,p){return a+(Number(p.monto)||0)},0));
+  ponerNumero($("#kCaja"),S.pagos.filter(function(p){return String(p.fecha||"").slice(0,7)===m}).reduce(function(a,p){return a+(Number(p.monto)||0)},0),money);
   var esp=S.rol==="admin"?esperando():0;
   var dn=$("#demoNota");
   if(esp)dn.textContent=esp===1?"1 cuenta esperando que la habilites en Accesos."
@@ -579,7 +615,7 @@ function renderCaja(){
   var gs=S.gastos.filter(function(g){return String(g.fecha||"").slice(0,7)===m});
   var inn=ps.reduce(function(a,p){return a+(Number(p.monto)||0)},0);
   var out=gs.reduce(function(a,g){return a+(Number(g.monto)||0)},0);
-  $("#tIn").textContent=money(inn);$("#tOut").textContent=money(out);$("#tNet").textContent=money(inn-out);
+  ponerNumero($("#tIn"),inn,money);ponerNumero($("#tOut"),out,money);ponerNumero($("#tNet"),inn-out,money);
   var ul=$("#listaMov");ul.innerHTML="";
   var movs=ps.map(function(p){return {t:"in",o:p}}).concat(gs.map(function(g){return {t:"out",o:g}}))
     .sort(function(a,b){return String(a.o.fecha)<String(b.o.fecha)?1:-1});

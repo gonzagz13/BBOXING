@@ -561,6 +561,79 @@ h1,h2,h3,.kpi .v,.tot .v,.ring .t,.combo .big,.gname,.verdict .big,.hr,.gdose,.d
 .ej:hover{transform:translateY(-2px);border-color:#3b444f}
 .blq{background-image:linear-gradient(180deg,rgba(255,255,255,.02),transparent 60px)}
 .pill{letter-spacing:.015em}
+
+/* ============ movimiento ============
+   Todo corto y con sentido: nada que te haga esperar.
+   La regla de prefers-reduced-motion del principio apaga todo esto
+   para quien tenga el sistema configurado sin animaciones. */
+
+/* al cambiar de sección */
+.view.on{animation:entraVista .34s cubic-bezier(.2,.75,.3,1)}
+@keyframes entraVista{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* las listas aparecen en cascada */
+.slist li,.acc li,.mov li,.hitlist li,.cl,.rut li{animation:subeFila .34s backwards cubic-bezier(.2,.75,.3,1)}
+@keyframes subeFila{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.slist li:nth-child(1),.acc li:nth-child(1),.mov li:nth-child(1),.rut li:nth-child(1){animation-delay:.02s}
+.slist li:nth-child(2),.acc li:nth-child(2),.mov li:nth-child(2),.rut li:nth-child(2){animation-delay:.05s}
+.slist li:nth-child(3),.acc li:nth-child(3),.mov li:nth-child(3),.rut li:nth-child(3){animation-delay:.08s}
+.slist li:nth-child(4),.acc li:nth-child(4),.mov li:nth-child(4),.rut li:nth-child(4){animation-delay:.11s}
+.slist li:nth-child(5),.acc li:nth-child(5),.mov li:nth-child(5),.rut li:nth-child(5){animation-delay:.14s}
+.slist li:nth-child(6),.acc li:nth-child(6),.mov li:nth-child(6){animation-delay:.17s}
+.slist li:nth-child(7),.acc li:nth-child(7),.mov li:nth-child(7){animation-delay:.2s}
+.slist li:nth-child(n+8),.acc li:nth-child(n+8),.mov li:nth-child(n+8){animation-delay:.22s}
+
+/* los números del panel suben solos */
+.kpi{transition:transform .2s cubic-bezier(.2,.8,.3,1),border-color .2s}
+.kpi:hover{transform:translateY(-3px);border-color:#333c47}
+.kpi .v{transition:color .2s}
+
+/* onda al tocar un botón */
+.btn{position:relative;overflow:hidden;isolation:isolate}
+.onda{position:absolute;border-radius:50%;background:rgba(255,255,255,.3);
+ transform:scale(0);animation:onda .55s cubic-bezier(.2,.7,.3,1);pointer-events:none;z-index:-1}
+@keyframes onda{to{transform:scale(2.8);opacity:0}}
+
+/* la hoja modal sube */
+.sheetbg{animation:aparece .2s}
+@keyframes aparece{from{opacity:0}to{opacity:1}}
+.sheetbg.on .sheet{animation:subeHoja .32s cubic-bezier(.2,.85,.25,1)}
+@keyframes subeHoja{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
+
+/* el aviso flotante entra con cuerpo */
+.toast{transform:translateX(-50%) translateY(10px) scale(.95);transition:opacity .22s,transform .28s cubic-bezier(.2,.85,.25,1)}
+.toast.on{transform:translateX(-50%) translateY(0) scale(1)}
+
+/* la puerta: verde que late, rojo que sacude */
+.verdict.si{animation:lateOk .55s cubic-bezier(.2,.8,.3,1)}
+@keyframes lateOk{0%{transform:scale(.96);opacity:.4}60%{transform:scale(1.015)}100%{transform:scale(1);opacity:1}}
+.verdict.no{animation:sacude .5s}
+@keyframes sacude{0%,100%{transform:translateX(0)}18%{transform:translateX(-9px)}38%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+
+/* el ring del cronómetro respira mientras corre el round */
+.fs.on .ring{animation:respira 3.4s ease-in-out infinite}
+@keyframes respira{0%,100%{filter:drop-shadow(0 0 0 rgba(230,0,15,0))}50%{filter:drop-shadow(0 0 22px rgba(230,0,15,.28))}}
+.fs.on .ring.rest{animation:respiraOk 3.4s ease-in-out infinite}
+@keyframes respiraOk{0%,100%{filter:drop-shadow(0 0 0 rgba(47,191,113,0))}50%{filter:drop-shadow(0 0 22px rgba(47,191,113,.26))}}
+
+/* el golpe que se canta entra de golpe */
+.combo .big{animation:golpe .26s cubic-bezier(.2,.9,.3,1)}
+@keyframes golpe{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+
+/* resplandor lento detrás del logo al ingresar */
+.login .caja{position:relative}
+.login .caja::before{content:"";position:absolute;left:50%;top:40px;width:330px;height:330px;
+ transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:-1;
+ background:radial-gradient(circle,rgba(230,0,15,.2),transparent 68%);
+ animation:latido 6s ease-in-out infinite}
+@keyframes latido{0%,100%{opacity:.45;transform:translateX(-50%) scale(.95)}50%{opacity:.85;transform:translateX(-50%) scale(1.06)}}
+
+/* el menú lateral marca con una barrita que crece */
+.side .nb{position:relative}
+.side .nb::after{content:"";position:absolute;left:0;top:50%;width:3px;height:0;border-radius:2px;
+ background:var(--acc);transform:translateY(-50%);transition:height .22s cubic-bezier(.2,.85,.25,1)}
+.side .nb[aria-current="page"]::after{height:22px}
+.side .nb[aria-current="page"]{box-shadow:none}
 </style>
 
 
