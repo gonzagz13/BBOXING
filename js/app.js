@@ -86,7 +86,7 @@ var VIEWS=[
  {id:"entrenar",t:"Entrenar",ic:"M6.5 9.5h4l1 5h1l1-5h4M8 9.5V7a4 4 0 0 1 8 0v2.5M9 14.5v3a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3"},
  {id:"ajustes",t:"Ajustes",ic:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4.6 15a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 19.4 11a2 2 0 1 1 0 4"}
 ];
-var NAV_ALUMNO=["entrenar","clases"];
+var NAV_ALUMNO=["entrenar","clases","ajustes"];
 function svgIc(d){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'}
 function visibles(){return VIEWS.filter(function(v){return S.rol!=="alumno"||NAV_ALUMNO.indexOf(v.id)>-1})}
 function construirNav(){
@@ -1474,8 +1474,10 @@ function renderTodo(){
 }
 function pintarQuien(){
   var txt=S.rol==="admin"?"Administración":S.rol==="staff"?"Recepción / profe":S.rol==="alumno"?"Alumno":"Visitante";
+  var mail=(sesion&&sesion.user&&sesion.user.email)||"";
   [$("#who1"),$("#who2")].filter(Boolean).forEach(function(n){
     n.innerHTML="";n.appendChild(el("b",null,txt));
+    if(mail)n.appendChild(el("div",null,mail));
     if(!S.puedeEscribir)n.appendChild(el("div",null,"solo lectura"));
   });
 }
@@ -1512,7 +1514,12 @@ function entrar(ses){
   sesion=ses;
   ocultarLogin();
   sb.from("perfiles").select("rol,alumno_id,nombre").eq("id",ses.user.id).maybeSingle().then(function(r){
-    if(r.error)console.warn("perfil",r.error);
+    if(r.error){
+      console.warn("perfil",r.error);
+      avisoFalla("No se pudo leer tu perfil: "+(r.error.message||"sin detalle")+". Revisá que el esquema se haya aplicado completo.");
+    }else if(!r.data){
+      avisoFalla("Tu usuario ("+ses.user.email+") todavía no tiene perfil en la base. Corré el alta de administrador con ESE correo exacto.");
+    }
     aplicarPerfil(r.data);
     renderDiag();
     cargarTodo().then(function(ok){if(ok)escucharCambios()});
