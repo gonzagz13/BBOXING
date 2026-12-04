@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BBOXING · Sistema de gestión</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#08090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BBOXING">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Plan: panel oscuro de gimnasio de boxeo. Negro profundo, rojo de la marca, blanco.
+   Navegación lateral en escritorio, inferior en celular. Números tabulares grandes. */
+:root{--bg:#07080a;--panel:#101316;--panel2:#171b20;--line:#242a31;--txt:#f4f6f8;--dim:#8b95a1;--acc:#e6000f;--acc2:#ff4133;--ok:#2fbf71;--warn:#f2b13c;--bad:#e2493b;--r:16px;--sat:env(safe-area-inset-top);--fd:'Barlow Condensed',system-ui,sans-serif;--fu:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0;font-weight:750;letter-spacing:-.02em}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select,textarea{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* Estructura */
+.app{display:flex;min-height:100vh;flex-direction:column}
+.side{display:none}
+.main{flex:1;padding:14px 14px 96px;max-width:1180px;width:100%;margin:0 auto}
+.topbar{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--sat)) 14px 10px;border-bottom:1px solid var(--line);background:rgba(17,19,22,.92);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:9px}
+.brand img{height:30px;width:auto;display:block}
+.brand .nm{font-weight:850;letter-spacing:.01em;font-size:15px}
+.brand .nm em{color:var(--acc);font-style:normal}
+.who{margin-left:auto;font-size:11.5px;color:var(--dim);text-align:right;line-height:1.3}
+.who b{color:var(--txt);font-weight:650;display:block}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(17,19,22,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:30;padding-bottom:env(safe-area-inset-bottom);overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{flex:1 0 auto;min-width:64px;padding:9px 6px 7px;font-size:10px;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:3px;border-top:2px solid transparent}
+.nav button svg,.side .nb svg{stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.nav button svg{width:20px;height:20px}
+.nav button[aria-current="page"]{color:var(--acc);border-top-color:var(--acc)}
+@media(min-width:900px){
+ .app{flex-direction:row}
+ .side{display:flex;flex-direction:column;width:216px;border-right:1px solid var(--line);background:var(--panel);position:sticky;top:0;height:100vh;padding:16px 10px;gap:3px;flex-shrink:0;overflow:auto}
+ .side .nb{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:var(--dim);font-size:14px;width:100%}
+ .side .nb svg{width:18px;height:18px}
+ .side .nb[aria-current="page"]{background:var(--panel2);color:var(--txt);box-shadow:inset 2px 0 0 var(--acc)}
+ .side .sb{padding:6px 14px 16px;margin-bottom:4px}
+ .side .sp{flex:1;min-height:14px}
+ .side .who{margin:0;text-align:left;padding:11px 12px 2px;border-top:1px solid var(--line)}
+ .nav,.topbar{display:none}
+ .main{padding:26px 28px 44px}
+}
+.view{display:none}
+.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:15px}
+.card+.card{margin-top:12px}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1;min-width:0}
+.muted{color:var(--dim);font-size:12.5px}
+.sec{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:750;margin:22px 0 9px}
+.sec:first-child{margin-top:0}
+.btn{background:var(--acc);color:#fff;border-radius:11px;padding:11px 15px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center}
+.btn:active{transform:translateY(1px)}
+.btn.g{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.pill{display:inline-block;padding:2.5px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill.ok{background:rgba(47,191,113,.15);color:var(--ok)}
+.pill.warn{background:rgba(242,177,60,.15);color:var(--warn)}
+.pill.bad{background:rgba(226,73,59,.16);color:var(--bad)}
+.pill.n{background:var(--panel2);color:var(--dim)}
+.pill.acc{background:rgba(230,0,15,.15);color:var(--acc2)}
+.empty{text-align:center;color:var(--dim);padding:26px 12px;font-size:13.5px}
+.grid{display:grid;gap:10px}
+label.f{display:block;margin-bottom:11px}
+label.f span{display:block;font-size:11.5px;color:var(--dim);margin-bottom:4px;font-weight:650}
+ul.clean{list-style:none;margin:0;padding:0}
+.av{width:38px;height:38px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--dim);flex-shrink:0}
+.nm{font-weight:650;font-size:14.5px}
+.sub{font-size:12px;color:var(--dim)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{padding:7px 13px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:13px;color:var(--dim);white-space:nowrap;font-weight:600}
+.tabs button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+
+<div class="app" id="app" hidden>
+  <nav class="side" id="side" aria-label="Secciones"></nav>
+  <div class="grow">
+    <header class="topbar">
+      <div class="brand"><img src="logo-bb.png" alt=""><span class="nm">B<em>BOXING</em></span></div>
+      <div class="who" id="who1"></div>
+    </header>
+    <main class="main">
+      <!-- ============ PANEL ============ -->
+      <style>
+      .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+      @media(min-width:760px){.kpis{grid-template-columns:repeat(4,1fr)}}
+      .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;position:relative;overflow:hidden}
+      .kpi::after{content:"";position:absolute;inset:auto auto 0 0;height:2px;width:100%;background:linear-gradient(90deg,var(--acc),transparent)}
+      .kpi .v{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+      .kpi .l{font-size:11.5px;color:var(--dim);margin-top:4px;font-weight:600}
+      .kpi.alert{border-color:rgba(226,73,59,.45)}
+      .kpi.alert .v{color:var(--bad)}
+      .kpi.alert::after{background:linear-gradient(90deg,var(--bad),transparent)}
+      .venc li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+      .venc li:first-child{border-top:0}
+      </style>
+      <section class="view" id="v-panel">
+        <h1 style="font-size:22px;margin-bottom:3px">Panel</h1>
+        <p class="muted" id="hoyTxt" style="margin:0 0 3px"></p>
+        <p class="muted" id="demoNota" style="margin:0 0 14px"></p>
+        <div class="kpis">
+          <div class="kpi"><div class="v num" id="kAl">—</div><div class="l">Alumnos activos</div></div>
+          <div class="kpi" id="kVencBox"><div class="v num" id="kVenc">—</div><div class="l">Servicios vencidos</div></div>
+          <div class="kpi"><div class="v num" id="kAsis">—</div><div class="l">Ingresos hoy</div></div>
+          <div class="kpi"><div class="v num" id="kCaja">—</div><div class="l">Cobrado del mes</div></div>
+        </div>
+        <div class="sec">Vencen en los próximos 7 días</div>
+        <div class="card"><ul class="clean venc" id="proxVenc"><li class="empty">Cargando…</li></ul></div>
+        <div class="sec">Acceso rápido</div>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <button class="btn g" data-go="puerta">Abrir la puerta</button>
+          <button class="btn g" data-go="alumnos">Nuevo alumno</button>
+          <button class="btn g" data-go="caja">Cobrar cuota</button>
+          <button class="btn" data-go="entrenar">Entrenar</button>
+        </div>
+      </section>
+
+      <!-- ============ ALUMNOS ============ -->
+      <style>
+      .slist li{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--line)}
+      .slist li:first-child{border-top:0}
+      .slist li.blq .nm{text-decoration:line-through;opacity:.6}
+      </style>
+      <section class="view" id="v-alumnos">
+        <div class="row" style="margin-bottom:12px">
+          <h1 class="grow" style="font-size:22px">Alumnos</h1>
+          <button class="btn sm g" id="btnExportar">Exportar</button>
+          <button class="btn sm" id="btnNuevoAlumno">+ Nuevo</button>
+        </div>
+        <input id="qAl" type="search" placeholder="Buscar por nombre, DNI o N°…" style="margin-bottom:10px">
+        <div class="tabs" id="filtroAl">
+          <button data-f="todos" aria-pressed="true">Todos</button>
+          <button data-f="al-dia" aria-pressed="false">Al día</button>
+          <button data-f="por-vencer" aria-pressed="false">Por vencer</button>
+          <button data-f="vencidos" aria-pressed="false">Vencidos</button>
+          <button data-f="bloqueados" aria-pressed="false">Bloqueados</button>
+          <button data-f="inactivos" aria-pressed="false">Inactivos</button>
+        </div>
+        <div class="card"><ul class="clean slist" id="listaAl"><li class="empty">Cargando…</li></ul></div>
+        <p class="muted" id="contAl" style="margin-top:10px"></p>
+      </section>
+
+      <!-- ============ PUERTA DE INGRESO ============ -->
+      <style>
+      .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;max-width:300px;margin:0 auto}
+      .pad button{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:16px 0;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+      .pad button:active{background:var(--acc);border-color:var(--acc)}
+      .dnibox{text-align:center;font-size:34px;font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:13px;margin:0 auto 14px;max-width:300px;min-height:66px}
+      .dnibox.ph{color:var(--dim);font-size:15px;letter-spacing:.02em;font-weight:600;line-height:38px}
+      .verdict{border-radius:var(--r);padding:20px;text-align:center;margin-bottom:14px;border:1px solid var(--line)}
+      .verdict.si{background:rgba(47,191,113,.12);border-color:rgba(47,191,113,.5)}
+      .verdict.no{background:rgba(226,73,59,.12);border-color:rgba(226,73,59,.5)}
+      .verdict .big{font-size:27px;font-weight:850;letter-spacing:-.02em}
+      .verdict.si .big{color:var(--ok)}
+      .verdict.no .big{color:var(--bad)}
+      .verdict .nm2{font-size:17px;font-weight:700;margin-top:6px}
+      </style>
+      <section class="view" id="v-puerta">
+        <div class="row" style="margin-bottom:12px">
+          <h1 class="grow" style="font-size:22px">Puerta de ingreso</h1>
+          <button class="btn sm g" id="btnKiosco">Pantalla completa</button>
+        </div>
+        <p class="muted" style="margin:0 0 14px">El alumno marca su DNI y el sistema valida que tenga el servicio vigente antes de dejarlo pasar.</p>
+        <div id="verdictBox"></div>
+        <div class="dnibox ph" id="dniBox">Ingresá tu DNI</div>
+        <div class="pad" id="padBox"></div>
+        <div class="sec">Ingresos de hoy <span id="asisHoyN" class="pill n"></span></div>
+        <div class="card"><ul class="clean slist" id="asisHoy"><li class="empty">Sin ingresos todavía</li></ul></div>
+      </section>
+
+      <!-- ============ CAJA ============ -->
+      <style>
+      .mov li{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid var(--line)}
+      .mov li:first-child{border-top:0}
+      .mt{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .mt.in{color:var(--ok)}
+      .mt.out{color:var(--bad)}
+      .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+      .tot>div{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px 6px}
+      .tot .v{font-weight:800;font-size:18px;letter-spacing:-.02em}
+      .tot .l{font-size:10.5px;color:var(--dim);margin-top:3px;font-weight:600}
+      .turno{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--panel)}
+      .turno.abierto{border-color:rgba(47,191,113,.5)}
+      .dot{width:8px;height:8px;border-radius:99px;background:var(--dim);display:inline-block;margin-right:7px}
+      .dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(47,191,113,.2)}
+      </style>
+      <section class="view" id="v-caja">
+        <div class="row" style="margin-bottom:12px">
+          <h1 class="grow" style="font-size:22px">Caja</h1>
+          <button class="btn sm g" id="btnGasto">+ Gasto</button>
+          <button class="btn sm" id="btnPago">+ Cobro</button>
+        </div>
+        <div class="turno" id="turnoBox"></div>
+        <div class="sec">Resumen del mes</div>
+        <div class="row" style="margin-bottom:10px"><input type="month" id="mesCaja" class="grow"></div>
+        <div class="tot">
+          <div><div class="v num" id="tIn">—</div><div class="l">Cobrado</div></div>
+          <div><div class="v num" id="tOut">—</div><div class="l">Gastos</div></div>
+          <div><div class="v num" id="tNet">—</div><div class="l">Neto</div></div>
+        </div>
+        <div class="sec">Movimientos</div>
+        <div class="card"><ul class="clean mov" id="listaMov"><li class="empty">Cargando…</li></ul></div>
+      </section>
+
+      <!-- ============ CLASES ============ -->
+      <style>
+      .dias{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
+      .dias::-webkit-scrollbar{display:none}
+      .dias button{flex:1;min-width:52px;padding:9px 4px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px;font-weight:650;color:var(--dim)}
+      .dias button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+      .cl{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+      .cl:first-child{border-top:0}
+      .hr{font-weight:800;font-size:16px;letter-spacing:-.02em;width:54px;flex-shrink:0}
+      .bar{height:5px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:5px}
+      .bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+      </style>
+      <section class="view" id="v-clases">
+        <div class="row" style="margin-bottom:12px">
+          <h1 class="grow" style="font-size:22px">Clases</h1>
+          <button class="btn sm" id="btnNuevaClase">+ Clase</button>
+        </div>
+        <div class="dias" id="diasNav"></div>
+        <div class="card"><div id="listaClases"><p class="empty">Cargando…</p></div></div>
+      </section>
+
+      <!-- ============ RUTINAS ============ -->
+      <style>
+      .ejgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px}
+      .ej{background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:left}
+      .ej .ph{aspect-ratio:4/3;background:#0d0f12;display:grid;place-items:center;color:var(--dim);font-size:11px;overflow:hidden}
+      .ej .ph img{width:100%;height:100%;object-fit:cover;display:block}
+      .ej .tx{padding:8px 9px}
+      .ej .tx b{display:block;font-size:13px;font-weight:650;line-height:1.25}
+      .ej .tx small{color:var(--dim);font-size:11px}
+      .rut li{padding:12px 0;border-top:1px solid var(--line)}
+      .rut li:first-child{border-top:0}
+      .blq{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px;margin-top:9px}
+      .blq h4{margin:0 0 7px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--acc2);font-weight:750}
+      .it{display:flex;gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+      .it:first-of-type{border-top:0}
+      .it .d{font-size:12px;color:var(--dim);white-space:nowrap}
+      </style>
+      <section class="view" id="v-rutinas">
+        <h1 style="font-size:22px;margin-bottom:12px">Rutinas</h1>
+        <div class="tabs" id="tabsRut">
+          <button data-r="rutinas" aria-pressed="true">Rutinas</button>
+          <button data-r="ejercicios" aria-pressed="false">Biblioteca de ejercicios</button>
+        </div>
+        <div id="paneRutinas">
+          <div class="row" style="margin-bottom:10px">
+            <p class="muted grow" style="margin:0">Armá la rutina con días, bloques y ejercicios, y asignala a uno o varios alumnos.</p>
+            <button class="btn sm" id="btnNuevaRut">+ Rutina</button>
+          </div>
+          <div class="card"><ul class="clean rut" id="listaRut"><li class="empty">Cargando…</li></ul></div>
+        </div>
+        <div id="paneEjercicios" hidden>
+          <div class="row" style="margin-bottom:10px">
+            <p class="muted grow" style="margin:0">Cada ejercicio puede llevar foto, descripción y variantes.</p>
+            <button class="btn sm" id="btnNuevoEj">+ Ejercicio</button>
+          </div>
+          <div class="ejgrid" id="gridEj"></div>
+        </div>
+      </section>
+
+      <!-- ============ ENTRENAR ============ -->
+      <style>
+      .hero{background:radial-gradient(120% 100% at 10% 0%,rgba(230,0,15,.18),transparent 60%),var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:17px}
+      .cfgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      @media(min-width:640px){.cfgrid{grid-template-columns:repeat(4,1fr)}}
+      .stepper{display:flex;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+      .stepper button{width:38px;height:40px;font-size:19px;font-weight:700;color:var(--dim)}
+      .stepper .sv{flex:1;text-align:center;font-weight:750;font-variant-numeric:tabular-nums}
+      .cmbchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+      .cmbchips span{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px}
+      .rnum{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--acc2);font-weight:750}
+      .modesel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+      .modesel button{padding:15px 12px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);text-align:left}
+      .modesel button[aria-pressed="true"]{border-color:var(--acc);background:radial-gradient(120% 120% at 0% 0%,rgba(230,0,15,.16),var(--panel))}
+      .modesel b{display:block;font-size:14.5px;font-weight:700}
+      .modesel small{color:var(--dim);font-size:11.5px}
+      </style>
+      <section class="view" id="v-entrenar">
+        <h1 style="font-size:22px;margin-bottom:3px">Entrenar</h1>
+        <p class="muted" style="margin:0 0 14px">Entrená desde el celular, sin instalar nada. El sistema te guía ejercicio por ejercicio.</p>
+        <div class="modesel">
+          <button data-m="rutina" aria-pressed="true"><b>Mi rutina</b><small>La que te armó el profe</small></button>
+          <button data-m="boxeo" aria-pressed="false"><b>Boxeo</b><small>Combinaciones cantadas</small></button>
+        </div>
+
+        <div id="modoRutina">
+          <div class="card" id="miRutBox"><p class="empty">Cargando…</p></div>
+        </div>
+
+        <div id="modoBoxeo" hidden>
+          <div class="hero">
+            <div class="cfgrid">
+              <label class="f"><span>Nivel</span><select id="rNivel"><option value="principiante">Principiante</option><option value="intermedio" selected>Intermedio</option><option value="avanzado">Avanzado</option></select></label>
+              <label class="f"><span>Guardia</span><select id="rGuardia"><option value="ortodoxa" selected>Ortodoxa</option><option value="zurda">Zurda / southpaw</option></select></label>
+              <label class="f"><span>Enfoque</span><select id="rEnfoque"><option value="mixto" selected>Mixto</option><option value="tecnica">Técnica</option><option value="defensa">Defensa y contra</option><option value="fisico">Físico</option><option value="bolsa">Bolsa</option></select></label>
+              <label class="f"><span>Rounds</span><div class="stepper"><button data-step="rounds" data-d="-1" aria-label="Menos rounds">−</button><span class="sv num" id="svRounds">6</span><button data-step="rounds" data-d="1" aria-label="Más rounds">+</button></div></label>
+              <label class="f"><span>Round</span><div class="stepper"><button data-step="work" data-d="-15" aria-label="Menos tiempo">−</button><span class="sv num" id="svWork">3:00</span><button data-step="work" data-d="15" aria-label="Más tiempo">+</button></div></label>
+              <label class="f"><span>Descanso</span><div class="stepper"><button data-step="rest" data-d="-15" aria-label="Menos descanso">−</button><span class="sv num" id="svRest">1:00</span><button data-step="rest" data-d="15" aria-label="Más descanso">+</button></div></label>
+              <label class="f"><span>Ritmo</span><select id="rRitmo"><option value="7">Tranquilo</option><option value="5" selected>Normal</option><option value="3.5">Intenso</option></select></label>
+              <label class="f"><span>Voz</span><select id="rVoz"><option value="on" selected>Cantar golpes</option><option value="off">Solo pantalla</option></select></label>
+            </div>
+            <div class="row" style="margin-top:4px">
+              <button class="btn grow" id="btnGenRut">Generar rutina</button>
+              <button class="btn g" id="btnRegen" hidden>Otra</button>
+            </div>
+            <p class="muted" id="vozNota" style="margin:10px 0 0"></p>
+          </div>
+          <div id="rutWrap" hidden>
+            <div class="sec">Rutina de hoy <span class="pill n" id="rutDur"></span></div>
+            <div class="card"><ul class="clean" id="rutLista"></ul></div>
+            <button class="btn wide" id="btnEmpezar" style="margin-top:12px">Empezar</button>
+          </div>
+          <div class="sec">Mis combinaciones</div>
+          <div class="card">
+            <p class="muted" style="margin:0 0 9px">Cargá las combinaciones y patrones del gimnasio. El generador les da prioridad.</p>
+            <div class="cmbchips" id="chipsCombos"></div>
+            <button class="btn g sm" id="btnNuevoCombo" style="margin-top:11px">+ Combinación</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ AJUSTES ============ -->
+      <section class="view" id="v-ajustes">
+        <h1 style="font-size:22px;margin-bottom:14px">Ajustes</h1>
+        <div class="card">
+          <div class="sec">Servicios y planes</div>
+          <div id="listaPlanes"></div>
+          <button class="btn g sm" id="btnNuevoPlan" style="margin-top:11px">+ Servicio</button>
+        </div>
+        <div class="card">
+          <div class="sec">Profesores y personal</div>
+          <div id="listaProfes"></div>
+          <button class="btn g sm" id="btnNuevoProfe" style="margin-top:11px">+ Persona</button>
+        </div>
+        <div class="card">
+          <div class="sec">Datos</div>
+          <button class="btn g sm wide" id="btnExport">Copiar respaldo completo (JSON)</button>
+          <button class="btn g sm wide" id="btnLimpiar" style="margin-top:9px">Borrar los datos de ejemplo</button>
+          <label class="f" style="margin:14px 0 0"><span>Importar respaldo del sistema anterior</span>
+            <textarea id="impTxt" rows="3" placeholder="Pegá acá el JSON que copiaste del sistema viejo"></textarea>
+          </label>
+          <button class="btn g sm wide" id="btnImportar">Importar</button>
+        </div>
+        <div class="card">
+          <div class="sec">Estado del sistema</div>
+          <ul class="clean" id="diag" style="font-size:13px"></ul>
+          <button class="btn g sm wide" id="btnSalir" style="margin-top:12px">Cerrar sesión</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ============ PANTALLA COMPLETA: BOXEO ============ -->
+<style>
+.fs{position:fixed;inset:0;background:var(--bg);z-index:60;display:none;flex-direction:column;padding:calc(14px + var(--sat)) 16px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+.fs.on{display:flex}
+.fs .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.fs .hd .rl{font-weight:800;font-size:15px}
+.fs .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:580px;margin:0 auto;width:100%}
+.fs .ctrls{display:flex;gap:10px;max-width:580px;margin:14px auto 0;width:100%}
+.fs .ctrls .btn{flex:1}
+.ring{position:relative;width:min(268px,74vw);aspect-ratio:1;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .trk{stroke:var(--panel2)}
+.ring .prg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .35s linear}
+.ring.rest .prg{stroke:var(--ok)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .t{font-size:46px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.ring .ph{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:750;margin-top:6px}
+.combo{min-height:96px;display:grid;place-content:center;text-align:center;padding:14px;background:var(--panel2);border-radius:var(--r);border:1px solid var(--line)}
+.combo .big{font-size:clamp(25px,8vw,42px);font-weight:850;letter-spacing:-.02em;line-height:1.1}
+.combo .det{font-size:13px;color:var(--dim);margin-top:7px;line-height:1.4}
+.rdots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.rdots i{width:9px;height:9px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
+.rdots i.done{background:var(--acc);border-color:var(--acc)}
+.rdots i.now{background:var(--acc2);border-color:var(--acc2);box-shadow:0 0 0 3px rgba(255,59,45,.22)}
+.focus{text-align:center;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2);font-weight:750}
+</style>
+<div class="fs" id="fsTimer" role="dialog" aria-modal="true" aria-label="Entrenamiento de boxeo">
+  <div class="hd"><div class="rl" id="fsRound">Round 1</div><div class="grow"></div><button class="btn g sm" id="fsSalir">Salir</button></div>
+  <div class="body">
+    <div class="focus" id="fsFocus"></div>
+    <div class="ring" id="fsRing">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="44" fill="none" stroke-width="7"></circle><circle class="prg" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-dasharray="276.5" stroke-dashoffset="0"></circle></svg>
+      <div class="mid"><div><div class="t num" id="fsTime">3:00</div><div class="ph" id="fsPhase">Preparate</div></div></div>
+    </div>
+    <div class="combo"><div><div class="big" id="fsCombo">—</div><div class="det" id="fsDet"></div></div></div>
+    <div class="rdots" id="fsDots"></div>
+  </div>
+  <div class="ctrls"><button class="btn g" id="fsPause">Pausa</button><button class="btn" id="fsSkip">Siguiente round</button></div>
+</div>
+
+<!-- ============ PANTALLA COMPLETA: RUTINA GUIADA ============ -->
+<style>
+.gpic{aspect-ratio:16/10;background:#0d0f12;border-radius:var(--r);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;color:var(--dim);font-size:12.5px}
+.gpic img{width:100%;height:100%;object-fit:cover;display:block}
+.gname{font-size:clamp(21px,6vw,30px);font-weight:800;letter-spacing:-.02em;text-align:center;line-height:1.15}
+.gdose{text-align:center;font-size:17px;font-weight:700;color:var(--acc2);margin-top:5px}
+.gprog{height:5px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.gprog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.gser{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.gser i{width:26px;height:5px;border-radius:99px;background:var(--panel2)}
+.gser i.done{background:var(--acc)}
+.gser i.now{background:var(--acc2)}
+</style>
+<div class="fs" id="fsGuia" role="dialog" aria-modal="true" aria-label="Rutina guiada">
+  <div class="hd"><div class="rl" id="gHd">—</div><div class="grow"></div><button class="btn g sm" id="gSalir">Salir</button></div>
+  <div class="gprog"><i id="gProg" style="width:0%"></i></div>
+  <div class="body">
+    <div class="focus" id="gBloque"></div>
+    <div class="gpic" id="gPic">Sin foto</div>
+    <div>
+      <div class="gname" id="gName">—</div>
+      <div class="gdose" id="gDose"></div>
+      <div class="gser" id="gSer"></div>
+    </div>
+    <p class="muted" id="gNota" style="text-align:center;margin:0"></p>
+    <div class="ring" id="gRing" hidden>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="44" fill="none" stroke-width="7"></circle><circle class="prg" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-dasharray="276.5" stroke-dashoffset="0"></circle></svg>
+      <div class="mid"><div><div class="t num" id="gTime">0:00</div><div class="ph" id="gPhase">Descanso</div></div></div>
+    </div>
+  </div>
+  <div class="ctrls"><button class="btn g" id="gAtras">Anterior</button><button class="btn grow" id="gOk">Serie lista</button></div>
+</div>
+
+<!-- ============ HOJA MODAL ============ -->
+<style>
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:70;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+.sheetbg.on{display:flex}
+.sheet{background:var(--panel);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;border:1px solid var(--line)}
+@media(min-width:620px){.sheetbg{align-items:center}.sheet{border-radius:18px}}
+.sheet h3{font-size:17px;margin-bottom:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom));background:#15181c;color:#fff;border:1px solid var(--line);padding:10px 15px;border-radius:11px;z-index:95;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media(min-width:900px){.toast{bottom:24px}}
+</style>
+<!-- ============ PANTALLA DE INGRESO ============ -->
+<style>
+.login{position:fixed;inset:0;z-index:120;background:radial-gradient(130% 100% at 50% 0%,#17090a,var(--bg) 60%);
+ display:none;align-items:center;justify-content:center;padding:22px}
+.login.on{display:flex}
+.login .caja{width:100%;max-width:370px;text-align:center}
+.login img{width:220px;max-width:70%;height:auto;margin:0 auto 26px;display:block;
+ filter:drop-shadow(0 10px 30px rgba(230,0,15,.25))}
+.login h2{font-size:15px;color:var(--dim);font-weight:600;margin-bottom:18px;letter-spacing:.01em}
+.login label.f{text-align:left}
+.login .err{color:var(--bad);font-size:13px;margin:10px 0 0;min-height:18px}
+.login .alt{margin-top:16px;font-size:13px;color:var(--dim)}
+.login .alt button{color:var(--acc2);font-weight:650;text-decoration:underline}
+</style>
+<div class="login" id="login">
+  <div class="caja">
+    <img src="logo-full.png" alt="BBOXING">
+    <h2 id="loginSub">Ingresá con tu cuenta</h2>
+    <form id="loginForm" autocomplete="on">
+      <label class="f"><span>Correo</span><input type="email" id="loginMail" autocomplete="username" required></label>
+      <label class="f"><span>Contraseña</span><input type="password" id="loginPass" autocomplete="current-password" required minlength="6"></label>
+      <button class="btn wide" id="loginBtn" type="submit">Entrar</button>
+    </form>
+    <p class="err" id="loginErr" role="alert"></p>
+    <p class="alt">¿Primera vez? <button type="button" id="loginCrear">Crear mi cuenta</button></p>
+  </div>
+</div>
+
+<div class="sheetbg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<style>
+#falla{display:none;position:fixed;top:0;left:0;right:0;z-index:99;background:#4a1410;border-bottom:1px solid var(--bad);
+ color:#ffd9d4;padding:calc(9px + env(safe-area-inset-top)) 14px 9px;font-size:12.5px;line-height:1.4}
+#falla b{color:#fff}
+</style>
+<div id="falla" role="alert"></div>
+
+<style>
+/* ============ afinado visual ============ */
+body{font-family:var(--fu);letter-spacing:-.004em}
+h1,h2,h3,.kpi .v,.tot .v,.ring .t,.combo .big,.gname,.verdict .big,.hr,.gdose,.dnibox.num,.brand .nm,.pad button{font-family:var(--fd);letter-spacing:0}
+.view h1{font-size:clamp(27px,3.2vw,34px)!important;font-weight:700;line-height:1.04;text-transform:uppercase;margin-bottom:5px}
+.kpi .v{font-size:37px;font-weight:700;line-height:1}
+.tot .v{font-size:24px}
+.ring .t{font-size:58px;font-weight:700}
+.combo .big{font-size:clamp(31px,9vw,54px);font-weight:700}
+.gname{font-size:clamp(25px,6.5vw,35px);font-weight:700}
+.gdose{font-size:20px;font-weight:600}
+.verdict .big{font-size:36px;font-weight:700;letter-spacing:.012em}
+.dnibox.num{font-size:42px}
+.hr{font-size:20px;font-weight:700}
+.brand .nm{font-size:20px;letter-spacing:.02em}
+/* relieve suave en las superficies */
+.card,.kpi,.turno,.tot>div,.hero{box-shadow:0 12px 28px -18px rgba(0,0,0,.95);background-image:linear-gradient(180deg,rgba(255,255,255,.022),transparent 76px)}
+/* barrita roja delante de cada titulo de seccion */
+.sec{display:flex;align-items:center;gap:9px}
+.sec::before{content:"";width:14px;height:2px;background:var(--acc);border-radius:2px;flex-shrink:0}
+/* botones con cuerpo */
+.btn{background-image:linear-gradient(180deg,rgba(255,255,255,.15),transparent);box-shadow:0 8px 18px -10px rgba(230,0,15,.85);transition:filter .15s,transform .08s}
+.btn:hover{filter:brightness(1.09)}
+.btn.g{background-image:linear-gradient(180deg,rgba(255,255,255,.05),transparent);box-shadow:none}
+.btn.g:hover{background-color:#1e232a}
+.btn.ok{box-shadow:0 8px 18px -10px rgba(47,191,113,.8)}
+/* navegacion */
+.side .nb{transition:background .15s,color .15s}
+.side .nb:hover{color:var(--txt);background:rgba(255,255,255,.045)}
+.side .sb{filter:drop-shadow(0 6px 18px rgba(230,0,15,.18))}
+/* listas y tarjetas que se tocan */
+.slist li,.hitlist li{transition:background .15s;border-radius:9px}
+.slist li:hover{background:rgba(255,255,255,.028)}
+.pad button{font-size:27px;transition:background .12s,transform .07s}
+.pad button:hover{background:#1f242b}
+.pad button:active{transform:scale(.97)}
+.ej{transition:transform .15s,border-color .15s}
+.ej:hover{transform:translateY(-2px);border-color:#3b444f}
+.blq{background-image:linear-gradient(180deg,rgba(255,255,255,.02),transparent 60px)}
+.pill{letter-spacing:.015em}
+</style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+# BBOXING · Sistema de gestión
+
+Sistema web propio para la administración del gimnasio BBOXING: alumnos, servicios,
+puerta de ingreso por DNI, caja por turno, clases, biblioteca de ejercicios, armado
+de rutinas y entrenamiento guiado desde el celular.
+
+No necesita instalar nada. Funciona en la computadora del gimnasio, en una tablet
+en la puerta y en el celular de cada alumno.
+
+---
+
+## Puesta en marcha
+
+Son cuatro pasos y se hacen una sola vez.
+
+### 1. Crear la estructura de la base
+
+Entrá a tu proyecto en Supabase, andá a **SQL Editor → New query**, pegá todo el
+contenido de [`esquema.sql`](esquema.sql) y tocá **Run**.
+
+Eso crea las tablas, las reglas de quién puede ver y tocar qué, el lugar donde se
+guardan las fotos de los ejercicios, y la actualización en vivo entre dispositivos.
+
+### 2. Publicar la página
+
+En GitHub, dentro de este repositorio: **Settings → Pages**. En **Source** elegí
+**Deploy from a branch**, rama `main` y carpeta `/ (root)`. Guardá.
+
+A los dos o tres minutos el sistema queda disponible en:
+
+```
+https://gonzagz13.github.io/BBOXING/
+```
+
+### 3. Crear tu usuario y hacerte administrador
+
+Abrí esa dirección, escribí tu correo y una contraseña, y tocá **Crear mi cuenta**.
+
+Vas a entrar como alumno, que es lo que recibe todo usuario nuevo. Para convertirte
+en administrador, volvé al **SQL Editor** de Supabase y corré esto con tu correo:
+
+```sql
+update public.perfiles set rol = 'admin'
+where id = (select id from auth.users where email = 'tu@mail.com');
+```
+
+Recargá la página y ya vas a ver toda la administración.
+
+### 4. Traer los datos
+
+En el sistema anterior, andá a **Ajustes → Copiar respaldo completo (JSON)**.
+Acá entrá a **Ajustes**, pegalo en **Importar respaldo del sistema anterior** y
+tocá **Importar**.
+
+---
+
+## Los roles
+
+| Rol     | Qué puede hacer                                                        |
+|---------|------------------------------------------------------------------------|
+| `admin` | Todo: alumnos, cobros, caja, clases, rutinas y ajustes.                  |
+| `staff` | Lo mismo que admin. Para recepción y profesores.                         |
+| `alumno`| Solo ve sus propias rutinas, su ficha y el catálogo de clases.           |
+
+Para dar de alta a alguien del personal, que cree su cuenta desde la pantalla de
+ingreso y después corré en el SQL Editor:
+
+```sql
+update public.perfiles set rol = 'staff'
+where id = (select id from auth.users where email = 'recepcion@mail.com');
+```
+
+Para vincular la cuenta de un alumno con su ficha, y que vea sus rutinas:
+
+```sql
+update public.perfiles set alumno_id = 'CODIGO_DE_LA_FICHA'
+where id = (select id from auth.users where email = 'alumno@mail.com');
+```
+
+El código de la ficha aparece en la base, en la tabla `docs`, en las filas con
+`coll = 'socios'`.
+
+---
+
+## Cómo está armado
+
+| Archivo         | Qué es                                                     |
+|-----------------|------------------------------------------------------------|
+| `index.html`    | Toda la interfaz y los estilos.                             |
+| `js/config.js`  | Dirección del proyecto de Supabase y clave publishable.     |
+| `js/app.js`     | Toda la lógica: datos, pantallas, rutinas y cronómetros.    |
+| `esquema.sql`   | Estructura de la base y reglas de acceso.                   |
+
+Los datos viven en una sola tabla, `docs`, con una fila por registro: la columna
+`coll` dice de qué se trata (`socios`, `pagos`, `rutinas`…) y `data` guarda el
+contenido. Es simple de leer, de respaldar y de consultar con SQL:
+
+```sql
+select data->>'nombre' as alumno, data->>'vencimiento' as vence
+from docs where coll = 'socios'
+order by 2;
+```
+
+---
+
+## Sobre la seguridad
+
+La clave que está en `js/config.js` es la **publishable**, hecha para vivir en el
+navegador. No da acceso a nada por sí sola: quien decide qué puede ver y escribir
+cada persona son las reglas de la base definidas en `esquema.sql`.
+
+La clave **secret** nunca va en este repositorio.
+
+Un alumno que inicia sesión solo puede **leer** su propia ficha, sus rutinas y el
+catálogo común. No puede ver los datos de otros alumnos ni modificar nada.
+
+---
+
+## Detalles a tener en cuenta
+
+El plan gratuito de Supabase **pausa los proyectos después de una semana sin
+actividad**. Con el gimnasio usándolo a diario no pasa, pero si cierran por
+vacaciones hay que reactivarlo desde el panel de Supabase.
+
+La puerta de ingreso tiene que correr en un dispositivo con sesión de `admin` o
+`staff` iniciada. Los alumnos no necesitan cuenta para entrar por la puerta: marcan
+el DNI y listo.
