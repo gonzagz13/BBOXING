@@ -254,6 +254,10 @@ ul.clean{list-style:none;margin:0;padding:0}
       .ej .tx{padding:8px 9px}
       .ej .tx b{display:block;font-size:13px;font-weight:650;line-height:1.25}
       .ej .tx small{color:var(--dim);font-size:11px}
+      .ej .ph{position:relative}
+      .marca{position:absolute;left:7px;bottom:7px;background:rgba(8,9,11,.82);border:1px solid var(--line);
+             border-radius:7px;padding:2px 7px;font-size:10.5px;font-weight:700;color:var(--txt);backdrop-filter:blur(4px)}
+      .marca.falta{color:var(--warn);border-color:rgba(242,177,60,.4)}
       .rut li{padding:12px 0;border-top:1px solid var(--line)}
       .rut li:first-child{border-top:0}
       .blq{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px;margin-top:9px}
@@ -280,6 +284,7 @@ ul.clean{list-style:none;margin:0;padding:0}
             <p class="muted grow" style="margin:0">Cada ejercicio puede llevar foto, descripción y variantes.</p>
             <button class="btn sm" id="btnNuevoEj">+ Ejercicio</button>
           </div>
+          <input id="qEj" type="search" placeholder="Buscar ejercicio…" style="margin-bottom:12px">
           <div class="ejgrid" id="gridEj"></div>
         </div>
       </section>
@@ -385,6 +390,10 @@ ul.clean{list-style:none;margin:0;padding:0}
           <div class="sec">Datos</div>
           <button class="btn g sm wide" id="btnExport">Copiar respaldo completo (JSON)</button>
           <button class="btn g sm wide" id="btnLimpiar" style="margin-top:9px">Borrar los datos de ejemplo</button>
+          <label class="f" style="margin:14px 0 0"><span>Importar alumnos desde una planilla (.csv)</span>
+            <input type="file" id="impCsv" accept=".csv,text/csv">
+          </label>
+          <p class="muted" style="margin:-4px 0 0">Exportá los alumnos de tu sistema anterior a Excel, guardá el archivo como CSV y subilo acá. Después elegís qué columna es cada cosa.</p>
           <label class="f" style="margin:14px 0 0"><span>Importar respaldo del sistema anterior</span>
             <textarea id="impTxt" rows="3" placeholder="Pegá acá el JSON que copiaste del sistema viejo"></textarea>
           </label>

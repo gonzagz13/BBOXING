@@ -724,6 +724,87 @@ function formClase(c){
 }
 $("#btnNuevaClase").onclick=function(){if(!necesitaEscritura())formClase()};
 
+
+/* ===================== DIBUJOS DE LOS EJERCICIOS =====================
+   Ilustraciones propias, hechas acá: pesan nada, se ven nítidas en
+   cualquier pantalla y acompañan el color de la marca. Son el respaldo
+   para cuando un ejercicio todavía no tiene foto ni video propio. */
+var TRAZO='fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"';
+var ACENTO='fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round" opacity=".85"';
+function lienzo(interior){
+  return '<svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" '+
+         'style="width:100%;height:100%;color:#6d7784">'+interior+'</svg>';
+}
+var DIBUJOS={
+  soga:lienzo('<circle cx="60" cy="22" r="7" '+TRAZO+'/><path d="M60 29v22M60 36l-11 7M60 36l11 7M60 51l-7 14M60 51l7 14" '+TRAZO+'/><path d="M49 43C28 46 24 74 60 76s32-30 11-33" '+ACENTO+'/>'),
+  boxeo:lienzo('<circle cx="46" cy="24" r="7" '+TRAZO+'/><path d="M46 31v20M46 51l-7 16M46 51l8 16M46 38l12-4 8 5M46 40l10 6" '+TRAZO+'/><circle cx="70" cy="30" r="5.5" '+TRAZO+'/><path d="M80 28c6-1 11 1 14 4M80 36c6 1 11-1 14-4" '+ACENTO+'/>'),
+  bolsa:lienzo('<circle cx="36" cy="26" r="7" '+TRAZO+'/><path d="M36 33v19M36 52l-6 15M36 52l7 15M36 40l13-3" '+TRAZO+'/><path d="M82 10v8M74 18h16v42a8 8 0 0 1-16 0z" '+TRAZO+'/><path d="M58 32c3-2 7-2 10 0" '+ACENTO+'/>'),
+  flexiones:lienzo('<circle cx="26" cy="44" r="7" '+TRAZO+'/><path d="M33 47h32l24 10M44 47v16M70 52v12M44 63h-6M70 64h-6" '+TRAZO+'/><path d="M26 28v-9M20 24l6-6 6 6" '+ACENTO+'/>'),
+  sentadilla:lienzo('<circle cx="40" cy="20" r="7" '+TRAZO+'/><path d="M40 27v16M40 43h18l3 13-1 12M40 43h16l2 13v12" '+TRAZO+'/><path d="M40 32l20-5" '+TRAZO+'/><path d="M26 70h52" '+TRAZO+' opacity=".45"/><path d="M88 28v20M82 42l6 7 6-7" '+ACENTO+'/>'),
+  plancha:lienzo('<circle cx="24" cy="40" r="7" '+TRAZO+'/><path d="M31 44h30l28 14M36 44v10h-8M89 58h-8" '+TRAZO+'/><path d="M40 28h42" '+ACENTO+' stroke-dasharray="5 6"/>'),
+  abdominales:lienzo('<circle cx="30" cy="54" r="7" '+TRAZO+'/><path d="M37 56h22M59 56l10-12 8 4M59 56l12 10 10-4" '+TRAZO+'/><path d="M40 48l14-6" '+TRAZO+'/><path d="M50 30c6-4 14-4 20 0" '+ACENTO+'/>'),
+  brazo:lienzo('<circle cx="42" cy="20" r="7" '+TRAZO+'/><path d="M42 27v24M42 51l-7 17M42 51l7 17" '+TRAZO+'/><path d="M42 35l17 7 4-15" '+TRAZO+'/><path d="M56 23h15M59 18v10M68 18v10" '+TRAZO+'/><path d="M74 44a17 17 0 0 0-9-17" '+ACENTO+'/>'),
+  burpee:lienzo('<circle cx="54" cy="24" r="7" '+TRAZO+'/><path d="M54 31v18M54 49l-8 13M54 49l8 13M54 36l-13-9M54 36l13-9" '+TRAZO+'/><path d="M24 72h60" '+TRAZO+' opacity=".45"/><path d="M92 50V28M86 34l6-6 6 6" '+ACENTO+'/>'),
+  movilidad:lienzo('<circle cx="60" cy="24" r="7" '+TRAZO+'/><path d="M60 31v24M60 55l-8 14M60 55l8 14M60 38l-16 4M60 38l16 4" '+TRAZO+'/><path d="M30 30a14 14 0 1 0 14 14" '+ACENTO+'/><path d="M90 30a14 14 0 1 1-14 14" '+ACENTO+'/>'),
+  generico:lienzo('<circle cx="60" cy="24" r="7" '+TRAZO+'/><path d="M60 31v22M60 53l-9 16M60 53l9 16M60 38l-14 6M60 38l14 6" '+TRAZO+'/>')
+};
+var PORGRUPO={"Boxeo":"boxeo","Cardio":"soga","Core":"plancha","Tren superior":"brazo","Tren inferior":"sentadilla","Movilidad":"movilidad","Entrada en calor":"movilidad"};
+function dibujoDe(ej){
+  if(!ej)return DIBUJOS.generico;
+  var n=norm(ej.nombre||"");
+  if(n.indexOf("soga")>-1)return DIBUJOS.soga;
+  if(n.indexOf("bolsa")>-1||n.indexOf("saco")>-1)return DIBUJOS.bolsa;
+  if(n.indexOf("sombra")>-1||n.indexOf("guardia")>-1||n.indexOf("guanteo")>-1)return DIBUJOS.boxeo;
+  if(n.indexOf("flexion")>-1||n.indexOf("fondo")>-1)return DIBUJOS.flexiones;
+  if(n.indexOf("sentadilla")>-1)return DIBUJOS.sentadilla;
+  if(n.indexOf("plancha")>-1)return DIBUJOS.plancha;
+  if(n.indexOf("abdominal")>-1||n.indexOf("bicicleta")>-1)return DIBUJOS.abdominales;
+  if(n.indexOf("curl")>-1||n.indexOf("triceps")>-1||n.indexOf("biceps")>-1||n.indexOf("patada")>-1||n.indexOf("extension")>-1)return DIBUJOS.brazo;
+  if(n.indexOf("burpee")>-1)return DIBUJOS.burpee;
+  if(n.indexOf("movilidad")>-1)return DIBUJOS.movilidad;
+  return DIBUJOS[PORGRUPO[ej.grupo]]||DIBUJOS.generico;
+}
+
+/* ---- video: subido al gimnasio, o un enlace de YouTube ---- */
+function idYoutube(u){
+  var m=String(u||"").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/);
+  return m?m[1]:"";
+}
+function tieneVideo(ej){return !!(ej&&ej.video)}
+function nodoMedio(ej,conControles){
+  /* devuelve el mejor medio disponible: video, foto, o el dibujo */
+  var cont=el("div");cont.style.width="100%";cont.style.height="100%";
+  if(ej&&ej.video){
+    var yid=idYoutube(ej.video);
+    if(yid){
+      var f=document.createElement("iframe");
+      f.src="https://www.youtube-nocookie.com/embed/"+yid+"?rel=0&playsinline=1";
+      f.title="Cómo se hace el ejercicio";
+      f.allow="accelerometer; encrypted-media; picture-in-picture";
+      f.setAttribute("allowfullscreen","");
+      f.style.cssText="width:100%;height:100%;border:0;display:block";
+      cont.appendChild(f);return cont;
+    }
+    var src=/^https:\/\//.test(ej.video)?ej.video:blobUrl(ej.video);
+    if(src){
+      var v=document.createElement("video");
+      v.src=src;v.playsInline=true;v.muted=true;v.loop=true;
+      if(conControles)v.controls=true;else v.autoplay=true;
+      v.style.cssText="width:100%;height:100%;object-fit:cover;display:block";
+      cont.appendChild(v);return cont;
+    }
+  }
+  if(ej&&ej.assetId&&blobUrl(ej.assetId)){
+    var im=el("img");im.src=blobUrl(ej.assetId);im.alt="";
+    im.style.cssText="width:100%;height:100%;object-fit:cover;display:block";
+    cont.appendChild(im);return cont;
+  }
+  var d=el("div");
+  d.style.cssText="width:100%;height:100%;display:grid;place-items:center;padding:10px";
+  d.innerHTML=dibujoDe(ej);
+  cont.appendChild(d);return cont;
+}
+
 /* ===================== BIBLIOTECA DE EJERCICIOS ===================== */
 $("#tabsRut").addEventListener("click",function(e){
   var b=e.target.closest("button[data-r]");if(!b)return;
@@ -734,11 +815,17 @@ $("#tabsRut").addEventListener("click",function(e){
 function renderEjercicios(){
   var g=$("#gridEj");g.innerHTML="";
   if(!S.ejercicios.length){g.appendChild(el("p","empty","La biblioteca está vacía. Agregá el primer ejercicio."));return}
-  S.ejercicios.slice().sort(function(a,b){return norm(a.nombre)<norm(b.nombre)?-1:1}).forEach(function(x){
+  var qe=norm(($("#qEj")&&$("#qEj").value)||"");
+  var lista=S.ejercicios.filter(function(x){
+    return !qe||norm(x.nombre).indexOf(qe)>-1||norm(x.grupo||"").indexOf(qe)>-1;
+  });
+  if(!lista.length){g.appendChild(el("p","empty","Ningún ejercicio coincide con la búsqueda"));return}
+  lista.sort(function(a,b){return norm(a.nombre)<norm(b.nombre)?-1:1}).forEach(function(x){
     var c=el("button","ej");
     var ph=el("div","ph");
-    if(x.assetId&&blobUrl(x.assetId)){var im=el("img");im.src=blobUrl(x.assetId);im.alt="";ph.appendChild(im)}
-    else ph.textContent="Sin foto";
+    ph.appendChild(nodoMedio(x,false));
+    if(tieneVideo(x)){var pl=el("span","marca","▶ video");ph.appendChild(pl)}
+    else if(S.puedeEscribir){var fa=el("span","marca falta","sin video");ph.appendChild(fa)}
     c.appendChild(ph);
     var tx=el("div","tx");tx.appendChild(el("b",null,x.nombre));tx.appendChild(el("small",null,x.grupo||""));
     c.appendChild(tx);
@@ -748,10 +835,9 @@ function renderEjercicios(){
 }
 function verEjercicio(x){
   var box=el("div");
-  if(x.assetId&&blobUrl(x.assetId)){
-    var ph=el("div","gpic");ph.style.marginBottom="12px";
-    var im=el("img");im.src=blobUrl(x.assetId);im.alt="";ph.appendChild(im);box.appendChild(ph);
-  }
+  var ph=el("div","gpic");ph.style.marginBottom="12px";
+  ph.appendChild(nodoMedio(x,true));box.appendChild(ph);
+  if(!tieneVideo(x)&&S.puedeEscribir)box.appendChild(el("p","muted","Este ejercicio todavía no tiene video. Mientras tanto se muestra el dibujo."));
   if(x.grupo)box.appendChild(el("p","pill acc",x.grupo));
   if(x.descripcion){var p=el("p");p.textContent=x.descripcion;p.style.marginTop="10px";box.appendChild(p)}
   if(x.variantes){
@@ -776,12 +862,11 @@ function formEjercicio(x){
   var f3=campo("Cómo se hace","textarea",{rows:"3",placeholder:"Explicación breve para el alumno"},x.descripcion);
   var f4=campo("Variantes (una por línea)","textarea",{rows:"2",placeholder:"Con mancuerna\nApoyando rodillas"},x.variantes);
   [f1,f2,f3,f4].forEach(function(f){box.appendChild(f)});
-  var assetId=x.assetId||"";
+  var assetId=x.assetId||"",video=x.video||"";
   var prev=el("div","gpic");prev.style.marginBottom="10px";
   function pintarPrev(){
     prev.innerHTML="";
-    if(assetId&&blobUrl(assetId)){var im=el("img");im.src=blobUrl(assetId);im.alt="";prev.appendChild(im)}
-    else prev.textContent="Sin foto";
+    prev.appendChild(nodoMedio({nombre:f1.__input.value||x.nombre,grupo:f2.__input.value,assetId:assetId,video:video},true));
   }
   pintarPrev();box.appendChild(prev);
   if(S.puedeEscribir){
@@ -797,14 +882,34 @@ function formEjercicio(x){
       },function(){toast("No se pudo subir la foto")});
     };
     lf.appendChild(fi);box.appendChild(lf);
-  }else box.appendChild(el("p","muted","Las fotos las sube el personal del gimnasio."));
+
+    var lv=el("label","f");lv.appendChild(el("span",null,"Video del ejercicio (archivo del celular)"));
+    var vi=document.createElement("input");vi.type="file";vi.accept="video/*";
+    vi.onchange=function(){
+      var f=vi.files&&vi.files[0];if(!f)return;
+      if(f.size>45*1024*1024){toast("El video es muy pesado: filmá uno más corto, de hasta 45 MB");return}
+      toast("Subiendo video…");
+      var ruta="ej/"+uid()+"-"+f.name.replace(/[^A-Za-z0-9._-]/g,"_");
+      sb.storage.from("fotos").upload(ruta,f,{upsert:true}).then(function(r){
+        if(r.error){toast("No se pudo subir el video");return}
+        video=ruta;pintarPrev();toast("Video listo");
+      },function(){toast("No se pudo subir el video")});
+    };
+    lv.appendChild(vi);box.appendChild(lv);
+
+    var fe=campo("…o pegá un enlace de YouTube","input",{type:"url",placeholder:"https://youtu.be/..."},/^https:\/\//.test(video)?video:"");
+    fe.__input.onchange=function(){video=fe.__input.value.trim();pintarPrev()};
+    box.appendChild(fe);
+    box.appendChild(el("p","muted","Lo mejor es filmar a tus profes haciendo el ejercicio: es tu gimnasio y queda tuyo. El enlace de YouTube sirve mientras tanto."));
+  }else box.appendChild(el("p","muted","Las fotos y videos los sube el personal del gimnasio."));
   abrirHoja(x.id?"Editar ejercicio":"Nuevo ejercicio",box,function(){
     var n=f1.__input.value.trim();if(!n){toast("Falta el nombre");return false}
-    guardar("ejercicios",x.id||uid(),{nombre:n,grupo:f2.__input.value,descripcion:f3.__input.value.trim(),variantes:f4.__input.value.trim(),assetId:assetId})
+    guardar("ejercicios",x.id||uid(),{nombre:n,grupo:f2.__input.value,descripcion:f3.__input.value.trim(),variantes:f4.__input.value.trim(),assetId:assetId,video:video})
       .then(function(ok){if(ok)toast("Ejercicio guardado")});
   });
 }
 $("#btnNuevoEj").onclick=function(){if(!necesitaEscritura())formEjercicio()};
+$("#qEj").addEventListener("input",renderEjercicios);
 
 /* ===================== ARMADOR DE RUTINAS ===================== */
 function renderRutinas(){
@@ -1138,8 +1243,7 @@ function pintarGuia(){
   $("#gDose").textContent=it.modo==="tiempo"?(it.seg+" segundos"):(it.reps+" repeticiones");
   $("#gNota").textContent=p.ej&&p.ej.descripcion?p.ej.descripcion:"";
   var pic=$("#gPic");pic.innerHTML="";
-  if(p.ej&&p.ej.assetId&&blobUrl(p.ej.assetId)){var im=el("img");im.src=blobUrl(p.ej.assetId);im.alt="";pic.appendChild(im)}
-  else pic.textContent="Sin foto";
+  pic.appendChild(nodoMedio(p.ej,false));
   var ser=$("#gSer");ser.innerHTML="";
   for(var k=1;k<=it.series;k++){var i2=el("i");if(k<G.serie)i2.className="done";else if(k===G.serie)i2.className="now";ser.appendChild(i2)}
   $("#gProg").style.width=Math.round((G.i/G.plan.length)*100)+"%";
@@ -1735,6 +1839,124 @@ function traducirError(m){
   if(/Email not confirmed/i.test(m))return "Falta confirmar el correo. Mirá tu casilla.";
   if(/rate limit|too many/i.test(m))return "Demasiados intentos seguidos. Esperá un minuto.";
   return m;
+}
+
+/* ===================== IMPORTAR UNA PLANILLA DE ALUMNOS =====================
+   Sirve para traer los alumnos de cualquier sistema anterior: casi todos
+   exportan a Excel, y Excel guarda como CSV. Leemos el archivo, mostramos
+   las columnas que trae y el gimnasio dice cuál es cuál. */
+function partirCSV(txt){
+  txt=String(txt||"").replace(/^﻿/,"");
+  var sep=";";
+  var cab=txt.split(/\r?\n/)[0]||"";
+  if((cab.split(",").length-1)>(cab.split(";").length-1))sep=",";
+  if((cab.split("\t").length-1)>(cab.split(sep).length-1))sep="\t";
+  var filas=[],campo="",fila=[],comillas=false;
+  for(var i=0;i<txt.length;i++){
+    var c=txt[i];
+    if(comillas){
+      if(c==='"'){ if(txt[i+1]==='"'){campo+='"';i++} else comillas=false }
+      else campo+=c;
+    }else if(c==='"')comillas=true;
+    else if(c===sep){fila.push(campo);campo=""}
+    else if(c==="\n"){fila.push(campo);filas.push(fila);fila=[];campo=""}
+    else if(c!=="\r")campo+=c;
+  }
+  if(campo.length||fila.length){fila.push(campo);filas.push(fila)}
+  return filas.filter(function(f){return f.some(function(x){return String(x).trim()!==""})});
+}
+function fechaDePlanilla(v){
+  v=String(v||"").trim();
+  if(!v)return "";
+  var m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if(m){
+    var a=m[3].length===2?("20"+m[3]):m[3];
+    return a+"-"+pad(+m[2])+"-"+pad(+m[1]);
+  }
+  m=v.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  if(m)return m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]);
+  return "";
+}
+function adivinarCol(cabs,claves){
+  for(var i=0;i<cabs.length;i++){
+    var c=norm(cabs[i]);
+    for(var k=0;k<claves.length;k++)if(c.indexOf(claves[k])>-1)return String(i);
+  }
+  return "";
+}
+$("#impCsv").addEventListener("change",function(){
+  if(necesitaEscritura()){this.value="";return}
+  var f=this.files&&this.files[0];if(!f)return;
+  var lector=new FileReader();
+  var entrada=this;
+  lector.onload=function(){
+    entrada.value="";
+    var filas=partirCSV(lector.result);
+    if(filas.length<2){toast("La planilla no tiene filas de datos");return}
+    mapearPlanilla(filas);
+  };
+  lector.onerror=function(){entrada.value="";toast("No se pudo leer el archivo")};
+  lector.readAsText(f,"utf-8");
+});
+function mapearPlanilla(filas){
+  var cabs=filas[0].map(function(c){return String(c).trim()});
+  var datos=filas.slice(1);
+  var opts=[{v:"",t:"— no está en la planilla —"}].concat(
+    cabs.map(function(c,i){return {v:String(i),t:(c||("Columna "+(i+1)))+"  ·  ej: "+String((datos[0]||[])[i]||"").slice(0,22)}}));
+  var box=el("div");
+  box.appendChild(el("p","muted","La planilla trae "+datos.length+" filas. Decime qué columna es cada cosa; lo que no tengas, dejalo en «no está»."));
+  var fn=campo("Nombre y apellido","select",{__opts:opts},adivinarCol(cabs,["nombre","apellido","socio","alumno","cliente"]));
+  var fd=campo("DNI","select",{__opts:opts},adivinarCol(cabs,["dni","documento","doc"]));
+  var ft=campo("Teléfono","select",{__opts:opts},adivinarCol(cabs,["tel","celu","movil","contacto"]));
+  var fv=campo("Vencimiento de la cuota","select",{__opts:opts},adivinarCol(cabs,["vence","vencim","hasta","caduc"]));
+  var fp=campo("Plan o servicio","select",{__opts:opts},adivinarCol(cabs,["plan","servicio","membres","cuota","abono"]));
+  var fx=campo("N° de alumno","select",{__opts:opts},adivinarCol(cabs,["numero","nro","n°","legajo","codigo","id"]));
+  [fn,fd,ft,fv,fp,fx].forEach(function(x){box.appendChild(x)});
+  box.appendChild(el("p","muted","Las fechas pueden venir como 31/12/2026 o 2026-12-31, las dos se entienden. Si un alumno ya existe con el mismo DNI, se actualiza en vez de duplicarse."));
+
+  abrirHoja("Importar alumnos",box,function(){
+    var iN=fn.__input.value;
+    if(iN===""){toast("Elegí al menos la columna del nombre");return false}
+    var col=function(f,fila){var i=f.__input.value;return i===""?"":String(fila[+i]==null?"":fila[+i]).trim()};
+    var porDni={};
+    S.socios.forEach(function(s){if(s.dni)porDni[String(s.dni)]=s});
+    var ultimo=S.socios.reduce(function(a,s){var n=parseInt(s.nro,10);return isNaN(n)?a:Math.max(a,n)},0);
+    var filasOk=[],saltadas=0;
+    datos.forEach(function(fila){
+      var nombre=col(fn,fila);
+      if(!nombre){saltadas++;return}
+      var dni=col(fd,fila).replace(/\D/g,"");
+      var ya=dni&&porDni[dni];
+      ultimo++;
+      var o={
+        nombre:nombre,
+        dni:dni,
+        tel:col(ft,fila),
+        nro:col(fx,fila)||(ya?ya.nro:String(ultimo)),
+        plan:col(fp,fila)||(ya?ya.plan:""),
+        planId:ya?ya.planId:"",
+        vencimiento:fechaDePlanilla(col(fv,fila))||(ya?ya.vencimiento:""),
+        alta:ya?ya.alta:hoyISO(),
+        desde:ya?ya.desde:hoyISO(),
+        activo:true,
+        bloqueado:ya?!!ya.bloqueado:false
+      };
+      filasOk.push({coll:"socios",id:(ya?ya.id:uid()),data:o});
+    });
+    if(!filasOk.length){toast("No se pudo leer ninguna fila con nombre");return false}
+    cerrarHoja();
+    confirmar("Confirmar importación",
+      "Se van a cargar "+filasOk.length+" alumnos"+(saltadas?" ("+saltadas+" filas sin nombre quedaron afuera)":"")+
+      ". Los que coincidan por DNI se actualizan en lugar de duplicarse. El plan y el vencimiento los podés corregir después uno por uno.",
+      function(){
+        toast("Importando "+filasOk.length+" alumnos…");
+        sb.from("docs").upsert(filasOk,{onConflict:"coll,id"}).then(function(r){
+          if(r.error){console.warn(r.error);toast("Falló: "+(r.error.message||""));return}
+          cargarTodo().then(function(){toast(filasOk.length+" alumnos importados")});
+        });
+      });
+    return false;
+  },"Revisar");
 }
 
 /* ===================== IMPORTAR EL SISTEMA ANTERIOR ===================== */
