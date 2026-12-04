@@ -335,10 +335,29 @@ function renderPanel(){
     .sort(function(a,b){return diasHasta(a.vencimiento)-diasHasta(b.vencimiento)});
   if(!prox.length){ul.appendChild(el("li","empty","Nadie vence esta semana"));return}
   prox.slice(0,12).forEach(function(s){
-    var li=el("li");li.appendChild(el("div","av",iniciales(s.nombre)));
-    var g=el("div","grow");g.appendChild(el("div","nm",s.nombre));
-    g.appendChild(el("div","sub",(s.plan||"—")+" · "+fmtFecha(s.vencimiento)));
-    li.appendChild(g);var e=estado(s);li.appendChild(el("span","pill "+e.c,e.t));
+    var li=el("li");
+    li.appendChild(el("div","av",iniciales(s.nombre)));
+    var g=el("div","grow");
+    g.appendChild(el("div","nm",s.nombre));
+    var pl=plan(s.planId);
+    g.appendChild(el("div","sub",(s.plan||"sin plan")+(pl&&pl.precio?" · "+money(pl.precio):"")+" · vence "+fmtFecha(s.vencimiento)));
+    li.appendChild(g);
+    var e=estado(s);
+    li.appendChild(el("span","pill "+e.c,e.t));
+    if(S.puedeEscribir){
+      /* cobrarle acá mismo: es la lista que mirás cada mañana */
+      var bc=el("button","btn sm ok","Cobrar");
+      bc.onclick=function(ev){ev.stopPropagation();formPago(s)};
+      li.appendChild(bc);
+      var tel=telWhatsapp(s.tel);
+      if(tel){
+        var bw=el("button","wsp","WhatsApp");
+        bw.onclick=function(ev){ev.stopPropagation();abrirWhatsapp(s)};
+        li.appendChild(bw);
+      }
+      li.style.cursor="pointer";
+      li.onclick=function(){ficha(s)};
+    }
     ul.appendChild(li);
   });
 }
@@ -2129,7 +2148,9 @@ function marcarAvisado(s){
 function abrirWhatsapp(s){
   var tel=telWhatsapp(s.tel);
   if(!tel){toast(s.nombre.split(" ")[0]+" no tiene teléfono cargado");return}
-  var msg=armarMensaje($("#plantillaTxt").value,s);
+  var tx=$("#plantillaTxt");
+  var base=(tx&&tx.value.trim())||textoPlantilla(plantillaActual);
+  var msg=armarMensaje(base,s);
   var url="https://wa.me/"+tel+"?text="+encodeURIComponent(msg);
   var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";
   document.body.appendChild(a);a.click();document.body.removeChild(a);
