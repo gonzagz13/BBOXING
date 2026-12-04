@@ -512,19 +512,43 @@ $("#btnExportar").onclick=function(){
 var dniBuf="";
 function pintarDni(){
   var b=$("#dniBox");
-  if(!dniBuf){b.className="dnibox ph";b.textContent="Ingresá tu DNI"}
+  if(!dniBuf){b.className="dnibox ph";b.textContent="Marcá tu DNI o escribilo con el teclado"}
   else{b.className="dnibox num";b.textContent=dniBuf}
 }
+/* Esperamos a que deje de teclear antes de validar. Así funciona igual
+   escribiendo a mano, tocando el teclado de pantalla, o con un lector
+   de códigos de los que escriben solos y terminan con Enter. */
+var autoVal=null;
+function tecleoDni(){
+  pintarDni();
+  clearTimeout(autoVal);
+  if(dniBuf.length>=7)autoVal=setTimeout(function(){validarDni(true)},320);
+}
+document.addEventListener("keydown",function(e){
+  var vista=document.getElementById("v-puerta");
+  if(!vista||!vista.classList.contains("on"))return;
+  if($("#sheetBg").classList.contains("on"))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"))return;
+  if(/^[0-9]$/.test(e.key)){
+    if(dniBuf.length<9)dniBuf+=e.key;
+    tecleoDni();e.preventDefault();return;
+  }
+  if(e.key==="Backspace"){dniBuf=dniBuf.slice(0,-1);clearTimeout(autoVal);pintarDni();e.preventDefault();return}
+  if(e.key==="Enter"){clearTimeout(autoVal);validarDni();e.preventDefault();return}
+  if(e.key==="Escape"){dniBuf="";clearTimeout(autoVal);pintarDni();$("#verdictBox").innerHTML="";e.preventDefault()}
+});
 (function(){
   var p=$("#padBox");
   ["1","2","3","4","5","6","7","8","9","C","0","OK"].forEach(function(k){
     var b=el("button",null,k);
     if(k==="OK"){b.style.background="var(--acc)";b.style.borderColor="var(--acc)";b.style.color="#fff";b.style.fontSize="16px"}
     b.onclick=function(){
-      if(k==="C"){dniBuf="";pintarDni();$("#verdictBox").innerHTML="";return}
-      if(k==="OK"){validarDni();return}
-      if(dniBuf.length<9){dniBuf+=k;pintarDni()}
-      if(dniBuf.length>=7)validarDni(true);
+      if(k==="C"){dniBuf="";clearTimeout(autoVal);pintarDni();$("#verdictBox").innerHTML="";return}
+      if(k==="OK"){clearTimeout(autoVal);validarDni();return}
+      if(dniBuf.length<9)dniBuf+=k;
+      tecleoDni();
     };
     p.appendChild(b);
   });
@@ -859,7 +883,7 @@ function anotarme(c,fecha){
   var ya=miReserva(c,fecha);
   if(ya){borrar("reservas",ya.id).then(function(ok){if(ok)toast("Te bajaste de la clase")});return}
   var cupo=Number(c.cupo)||0;
-  if(cupo&&anotados(c,fecha).length>=cupo){toast("Esa clase ya está llena");return}
+  if(S.puedeEscribir&&cupo&&anotados(c,fecha).length>=cupo){toast("Esa clase ya está llena");return}
   guardar("reservas",idReserva(c,fecha,S.alumnoId),{claseId:c.id,socioId:S.alumnoId,fecha:fecha,ts:Date.now()})
     .then(function(ok){if(ok)toast("Anotado para el "+fmtFecha(fecha))});
 }
@@ -897,21 +921,27 @@ function renderClases(){
   var arr=S.clases.filter(function(c){return Number(c.dia)===diaSel}).sort(function(a,b){return String(a.hora)<String(b.hora)?-1:1});
   if(!arr.length){box.appendChild(el("p","empty","No hay clases cargadas para "+DIAS[diaSel]));return}
   arr.forEach(function(c){
-    var d=el("div","cl"),an=anotados(c,fecha).length,cupo=Number(c.cupo)||0;
+    var d=el("div","cl"),cupo=Number(c.cupo)||0;
+    /* La cantidad de anotados es información del gimnasio: solo la ve
+       el personal. El alumno ve si hay lugar o no, nada más. */
+    var an=S.puedeEscribir?anotados(c,fecha).length:0;
+    var lleno=S.puedeEscribir&&cupo&&an>=cupo;
     d.appendChild(el("div","hr num",c.hora||"—"));
     var g=el("div","grow"),pr=profe(c.profeId);
     g.appendChild(el("div","nm",c.nombre||"Clase"));
-    var lleno=cupo&&an>=cupo;
-    g.appendChild(el("div","sub",(pr?pr.nombre+" · ":"")+an+" de "+(cupo||"sin tope")+(lleno?" · completa":"")));
-    var bar=el("div","bar"),i=el("i");
-    i.style.width=cupo?Math.min(100,Math.round(an/cupo*100))+"%":"0%";
-    if(lleno)i.style.background="var(--warn)";
-    bar.appendChild(i);g.appendChild(bar);
+    if(S.puedeEscribir){
+      g.appendChild(el("div","sub",(pr?pr.nombre+" · ":"")+an+" de "+(cupo||"sin tope")+(lleno?" · completa":"")));
+      var bar=el("div","bar"),i=el("i");
+      i.style.width=cupo?Math.min(100,Math.round(an/cupo*100))+"%":"0%";
+      if(lleno)i.style.background="var(--warn)";
+      bar.appendChild(i);g.appendChild(bar);
+    }else if(pr){
+      g.appendChild(el("div","sub",pr.nombre));
+    }
     d.appendChild(g);
     if(S.alumnoId){
       var mia=miReserva(c,fecha);
-      var b=el("button","btn sm"+(mia?" g":""),mia?"Anotado ✓":(lleno?"Completa":"Anotarme"));
-      if(lleno&&!mia)b.disabled=true;
+      var b=el("button","btn sm"+(mia?" g":""),mia?"Anotado ✓":"Anotarme");
       b.onclick=function(){anotarme(c,fecha)};
       d.appendChild(b);
     }
