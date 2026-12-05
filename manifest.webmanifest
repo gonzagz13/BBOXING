@@ -1,0 +1,26 @@
+{
+ "name": "BBOXING",
+ "short_name": "BBOXING",
+ "description": "Sistema de gestión y entrenamiento de BBOXING",
+ "lang": "es-AR",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#07080a",
+ "theme_color": "#08090b",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

@@ -39,6 +39,14 @@ var filtroAcc="esperando",filtroAviso="porvencer",selAviso={},plantillaActual="v
 var filtroAl="todos";
 
 function plan(id){return S.planes.filter(function(p){return p.id===id})[0]||null}
+/* nombre del servicio de un alumno: el guardado en su ficha o, si falta, el del plan al que apunta */
+function nombrePlan(s){
+  if(!s)return "";
+  if(s.plan)return s.plan;
+  var p=plan(s.planId);return p?p.nombre:"";
+}
+/* "1 ejercicio" / "2 ejercicios": el plural bien dicho en todas partes */
+function cant(n,uno,varios){n=Number(n)||0;return n+" "+(n===1?uno:varios)}
 function profe(id){return S.profes.filter(function(p){return p.id===id})[0]||null}
 function ejer(id){return S.ejercicios.filter(function(e){return e.id===id})[0]||null}
 function turnoAbierto(){return S.turnos.filter(function(t){return t.abierto})[0]||null}
@@ -239,6 +247,7 @@ document.addEventListener("keydown",function(e){
   /* en la puerta los números son del documento, no atajos */
   if(vistaActual()==="puerta")return;
   if(e.key==="n"||e.key==="N"){
+    if(!S.puedeEscribir)return;
     var b=botonNuevo();
     if(b){b.click();e.preventDefault()}
     return;
@@ -451,7 +460,7 @@ function renderPanel(){
     var g=el("div","grow");
     g.appendChild(el("div","nm",s.nombre));
     var pl=plan(s.planId);
-    g.appendChild(el("div","sub",(s.plan||"sin plan")+(pl&&pl.precio?" · "+money(pl.precio):"")+" · vence "+fmtFecha(s.vencimiento)));
+    g.appendChild(el("div","sub",(nombrePlan(s)||"sin plan")+(pl&&pl.precio?" · "+money(pl.precio):"")+" · vence "+fmtFecha(s.vencimiento)));
     li.appendChild(g);
     var e=estado(s);
     li.appendChild(el("span","pill "+e.c,e.t));
@@ -481,14 +490,14 @@ function renderAlumnos(){
     if(!q)return true;
     return norm(s.nombre).indexOf(q)>-1||String(s.dni||"").indexOf(q)>-1||String(s.nro||"").indexOf(q)>-1;
   }).sort(function(a,b){return norm(a.nombre)<norm(b.nombre)?-1:1});
-  $("#contAl").textContent=arr.length+" de "+S.socios.length+" alumnos";
+  $("#contAl").textContent=arr.length+" de "+cant(S.socios.length,"alumno","alumnos");
   if(!arr.length){ul.appendChild(el("li","empty",S.socios.length?"Sin resultados":"Todavía no hay alumnos"));return}
   arr.forEach(function(s){
     var li=el("li");if(s.bloqueado)li.className="blq";
     li.appendChild(el("div","av",iniciales(s.nombre)));
     var g=el("div","grow");g.appendChild(el("div","nm",s.nombre));
     var pr=profe(s.profeId);
-    g.appendChild(el("div","sub",(s.demo?"ejemplo · ":"")+"N° "+(s.nro||"—")+" · "+(s.plan||"sin servicio")+(pr?" · "+pr.nombre:"")));
+    g.appendChild(el("div","sub",(s.demo?"ejemplo · ":"")+"N° "+(s.nro||"—")+" · "+(nombrePlan(s)||"sin servicio")+(pr?" · "+pr.nombre:"")));
     li.appendChild(g);
     var e=estado(s);li.appendChild(el("span","pill "+e.c,e.t));
     li.style.cursor="pointer";li.onclick=function(){ficha(s)};
@@ -512,7 +521,7 @@ function ficha(s){
 
   var rest=ingresosRestantes(s),pr=profe(s.profeId);
   var info=el("div","card");info.style.marginBottom="12px";
-  [["Servicio",s.plan||"—"],["Vence",fmtFecha(s.vencimiento)],["Edad",edad(s.nac)],
+  [["Servicio",nombrePlan(s)||"—"],["Vence",fmtFecha(s.vencimiento)],["Edad",edad(s.nac)],
    ["Ingresos restantes",rest===null?"sin tope":String(rest)],
    ["Profesor",pr?pr.nombre:"sin asignar"],["Teléfono",s.tel||"—"],["Correo",s.mail||"—"],
    ["Domicilio",s.domicilio||"—"],["Alta",fmtFecha(s.alta)]].forEach(function(p){
@@ -603,8 +612,12 @@ function formAlumno(s){
   abrirHoja(s.id?"Editar alumno":"Nuevo alumno",box,function(){
     var nombre=f1.__input.value.trim();
     if(!nombre){toast("Falta el nombre");return false}
+    var dniLimpio=f3.__input.value.replace(/\D/g,"");
+    if(dniLimpio&&(dniLimpio.length<7||dniLimpio.length>9)){toast("El DNI tiene que tener entre 7 y 9 números");return false}
+    var repetido=dniLimpio&&S.socios.filter(function(x){return x.id!==s.id&&String(x.dni||"").replace(/\D/g,"")===dniLimpio})[0];
+    if(repetido){toast("Ese DNI ya es de "+repetido.nombre);return false}
     var p=plan(f5.__input.value);
-    var o={nombre:nombre,nro:f2.__input.value.trim(),dni:f3.__input.value.trim(),tel:f4.__input.value.trim(),
+    var o={nombre:nombre,nro:f2.__input.value.trim(),dni:dniLimpio,tel:f4.__input.value.trim(),
       mail:fm.__input.value.trim(),domicilio:fdo.__input.value.trim(),nac:fn.__input.value,planId:f5.__input.value,plan:p?p.nombre:"",profeId:f6.__input.value,vencimiento:f7.__input.value,
       alta:s.alta||hoyISO(),desde:s.desde||hoyISO(),activo:s.activo!==false,bloqueado:!!s.bloqueado,
       avisadoEl:s.avisadoEl||"",
@@ -620,7 +633,7 @@ $("#btnExportar").onclick=function(){
   var cols=["N°","Nombre","DNI","Teléfono","Servicio","Vence","Profesor","Estado","Alta"];
   var filas=S.socios.map(function(s){
     var pr=profe(s.profeId);
-    return [s.nro||"",s.nombre||"",s.dni||"",s.tel||"",s.plan||"",fmtFecha(s.vencimiento),pr?pr.nombre:"",estado(s).t,fmtFecha(s.alta)];
+    return [s.nro||"",s.nombre||"",s.dni||"",s.tel||"",nombrePlan(s),fmtFecha(s.vencimiento),pr?pr.nombre:"",estado(s).t,fmtFecha(s.alta)];
   });
   var csv="﻿"+[cols].concat(filas).map(function(r){
     return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(";");
@@ -687,7 +700,7 @@ document.addEventListener("keydown",function(e){
 function validarDni(silencioso){
   var v=$("#verdictBox");
   if(dniBuf.length<7){if(!silencioso)toast("DNI incompleto");return}
-  var s=S.socios.filter(function(x){return String(x.dni||"")===dniBuf})[0];
+  var s=S.socios.filter(function(x){return String(x.dni||"").replace(/\D/g,"")===dniBuf})[0];
   if(!s){if(!silencioso){v.innerHTML="";var d=el("div","verdict no");d.appendChild(el("div","big","NO REGISTRADO"));d.appendChild(el("div","muted","Ese DNI no figura entre los alumnos."));v.appendChild(d);beep(300,500)}return}
   var e=estado(s),rest=ingresosRestantes(s);
   var pasa=(e.k==="al-dia"||e.k==="por-vencer")&&(rest===null||rest>0);
@@ -695,7 +708,7 @@ function validarDni(silencioso){
   var d=el("div","verdict "+(pasa?"si":"no"));
   d.appendChild(el("div","big",pasa?"ADELANTE":"NO PUEDE PASAR"));
   d.appendChild(el("div","nm2",s.nombre));
-  var det=pasa?(s.plan||"")+(rest!==null?" · quedan "+(rest-1)+" ingresos":""):
+  var det=pasa?nombrePlan(s)+(rest!==null?" · quedan "+cant(Math.max(0,rest-1),"ingreso","ingresos"):""):
     (s.bloqueado?"Acceso bloqueado por administración":(rest!==null&&rest<=0?"Agotó los ingresos del período":"Servicio vencido el "+fmtFecha(s.vencimiento)));
   d.appendChild(el("div","muted",det));
   if(S.puedeEscribir){
@@ -943,7 +956,7 @@ function renderResumen(){
   var porPlan={};
   S.pagos.filter(function(p){return vale(p)&&String(p.fecha||"").slice(0,7)===m}).forEach(function(p){
     var s=S.socios.filter(function(x){return x.id===p.socioId})[0];
-    var k=(s&&s.plan)||"Sin plan";
+    var k=nombrePlan(s)||"Sin plan";
     porPlan[k]=(porPlan[k]||0)+(Number(p.monto)||0);
   });
   var lista=Object.keys(porPlan).map(function(k){return [k,porPlan[k]]}).sort(function(a,b){return b[1]-a[1]});
@@ -1099,7 +1112,7 @@ function renderClases(){
     g.appendChild(el("div","nm",c.nombre||"Clase"));
     if(S.puedeEscribir){
       var vin=vinieron(c,fecha);
-      g.appendChild(el("div","sub",(pr?pr.nombre+" · ":"")+an+" anotados de "+(cupo||"sin tope")+(lleno?" · completa":"")+(vin?" · vinieron "+vin:"")));
+      g.appendChild(el("div","sub",(pr?pr.nombre+" · ":"")+an+(an===1?" anotado":" anotados")+" de "+(cupo||"sin tope")+(lleno?" · completa":"")+(vin?" · vinieron "+vin:"")));
       var bar=el("div","bar"),i=el("i");
       i.style.width=cupo?Math.min(100,Math.round(an/cupo*100))+"%":"0%";
       if(lleno)i.style.background="var(--warn)";
@@ -1337,8 +1350,8 @@ function renderRutinas(){
     g.appendChild(tit);
     var nAsg=S.asignaciones.filter(function(a){return a.rutinaId===r.id}).length;
     g.appendChild(el("div","sub",box
-      ? ((r.cfg&&r.cfg.rounds||6)+" rounds · "+(r.combos||[]).length+" combinaciones · "+nAsg+" alumnos")
-      : ((r.dias||[]).length+" días · "+(r.frecuencia||"—")+" por semana · "+nAsg+" alumnos")));
+      ? (cant(r.cfg&&r.cfg.rounds||6,"round","rounds")+" · "+cant((r.combos||[]).length,"combinación","combinaciones")+" · "+cant(nAsg,"alumno","alumnos"))
+      : (cant((r.dias||[]).length,"día","días")+" · "+(r.frecuencia||"—")+" por semana · "+cant(nAsg,"alumno","alumnos"))));
     hd.appendChild(g);
     hd.appendChild(el("span","pill "+(box?"acc":"n"),box?"Boxeo":"Gimnasio"));
     if(S.puedeEscribir){
@@ -1355,7 +1368,7 @@ function renderRutinas(){
         var bq=el("div","blq");
         bq.appendChild(el("h4",null,d.nombre||"Día"));
         (d.bloques||[]).forEach(function(b){
-          bq.appendChild(el("div","sub",(b.nombre||"Bloque")+": "+(b.items||[]).length+" ejercicios"));
+          bq.appendChild(el("div","sub",(b.nombre||"Bloque")+": "+cant((b.items||[]).length,"ejercicio","ejercicios")));
         });
         li.appendChild(bq);
       });
@@ -1594,8 +1607,8 @@ function renderMiRutina(){
       var g=el("div","grow");
       g.appendChild(el("div","nm",r.nombre));
       g.appendChild(el("div","sub",r.tipo==="boxeo"
-        ? ((r.cfg&&r.cfg.rounds||6)+" rounds · voz activa")
-        : ((r.dias||[]).length+" días · "+(r.frecuencia||"—")+" por semana")));
+        ? (cant(r.cfg&&r.cfg.rounds||6,"round","rounds")+" · voz activa")
+        : (cant((r.dias||[]).length,"día","días")+" · "+(r.frecuencia||"—")+" por semana")));
       hd.appendChild(g);
       hd.appendChild(el("span","pill "+(r.tipo==="boxeo"?"acc":"n"),r.tipo==="boxeo"?"Boxeo":"Gimnasio"));
       card.appendChild(hd);
@@ -1613,7 +1626,7 @@ function renderMiRutina(){
           var g2=el("div","grow");
           g2.appendChild(el("div","nm",d.nombre||("Día "+(di+1))));
           var tot=(d.bloques||[]).reduce(function(x,b2){return x+((b2.items||[]).length)},0);
-          g2.appendChild(el("div","d",tot+" ejercicios"));
+          g2.appendChild(el("div","d",cant(tot,"ejercicio","ejercicios")));
           row.appendChild(g2);
           var b2=el("button","btn sm","Empezar");
           b2.onclick=function(){empezarGuia(r,di)};
@@ -1645,7 +1658,7 @@ function empezarGuia(rut,di){
   G={on:true,rut:rut,di:di,plan:plan,i:0,serie:1,fase:"trabajo",resta:0,tick:null};
   $("#fsGuia").classList.add("on");
   beep(700,180);
-  pintarGuia();
+  arrancarTrabajo();   /* si el primero es por tiempo, el reloj tiene que arrancar solo */
 }
 function pintarGuia(){
   var p=G.plan[G.i];if(!p)return;
@@ -1949,7 +1962,7 @@ function renderPlanes(){
   S.planes.forEach(function(p){
     var r=el("div","row");r.style.padding="9px 0";r.style.borderTop="1px solid var(--line)";
     var g=el("div","grow");g.appendChild(el("div","nm",p.nombre));
-    g.appendChild(el("div","sub",(Number(p.dias)||30)+" días · "+(Number(p.ingresos)?p.ingresos+" ingresos":"ingresos libres")));
+    g.appendChild(el("div","sub",cant(Number(p.dias)||30,"día","días")+" · "+(Number(p.ingresos)?cant(p.ingresos,"ingreso","ingresos"):"ingresos libres")));
     r.appendChild(g);r.appendChild(el("div","mt",money(p.precio)));
     if(S.puedeEscribir){
       var e=el("button","btn g sm","Editar");e.onclick=function(){formPlan(p)};r.appendChild(e);
@@ -2037,7 +2050,7 @@ function renderProfes(){
     g.appendChild(el("div","sub",p.rol||"profesor"));
     r.appendChild(g);
     var n=S.socios.filter(function(s){return s.profeId===p.id}).length;
-    r.appendChild(el("span","pill n",n+" alumnos"));
+    r.appendChild(el("span","pill n",cant(n,"alumno","alumnos")));
     if(S.puedeEscribir){var e=el("button","btn g sm","Editar");e.onclick=function(){formProfe(p)};r.appendChild(e)}
     box.appendChild(r);
   });
@@ -2076,7 +2089,7 @@ function renderAvisoRespaldo(){
   var d=diasSinRespaldo();
   if(d<7)return;
   var c=el("div","aviso");
-  c.appendChild(el("b",null,d>=999?"Nunca bajaste un respaldo. ":"Hace "+d+" días que no bajás un respaldo. "));
+  c.appendChild(el("b",null,d>=999?"Nunca bajaste un respaldo. ":(d===1?"Hace 1 día que no bajás un respaldo. ":"Hace "+d+" días que no bajás un respaldo. ")));
   c.appendChild(document.createTextNode("Supabase no los hace solo en el plan gratuito: si se borra algo, no hay vuelta atrás. Bajá uno ahora y guardalo donde tengas tus cosas importantes."));
   n.appendChild(c);
 }
@@ -2117,7 +2130,7 @@ function renderMiCuenta(){
   var e=estado(s),d=diasHasta(s.vencimiento),rest=ingresosRestantes(s);
   var clase=e.k==="al-dia"?"ok":(e.k==="por-vencer"?"warn":"bad");
   var caja=el("div","estado-grande "+clase);
-  var titulo=e.k==="al-dia"?"Al día":(e.k==="por-vencer"?(d===0?"Vence hoy":"Vence en "+d+" días")
+  var titulo=e.k==="al-dia"?"Al día":(e.k==="por-vencer"?(d===0?"Vence hoy":(d===1?"Vence mañana":"Vence en "+d+" días"))
             :(e.k==="bloqueados"?"Acceso bloqueado":(e.k==="inactivos"?"Inactivo":"Cuota vencida")));
   caja.appendChild(el("div","t",titulo));
   var sub=e.k==="bloqueados"?"Hablá con la administración del gimnasio."
@@ -2131,7 +2144,7 @@ function renderMiCuenta(){
   var mini=el("div","mini");
   [[rest===null?"libre":String(rest),"Clases que te quedan"],
    [String(esteMes),"Veniste este mes"],
-   [s.plan||"—","Tu plan"],
+   [nombrePlan(s)||"—","Tu plan"],
    [String(asis.length),"Veces en total"]].forEach(function(p){
     var dv=el("div");
     var v=el("div","v");v.textContent=p[0];
@@ -2193,8 +2206,8 @@ function armarMensaje(txt,s){
     .replace(/\{nombre\}/g,(s.nombre||"").split(" ")[0])
     .replace(/\{nombrecompleto\}/g,s.nombre||"")
     .replace(/\{vence\}/g,fmtFecha(s.vencimiento))
-    .replace(/\{dias\}/g,d===null?"—":(d<0?("hace "+Math.abs(d)+" días"):(d===0?"hoy":"en "+d+" días")))
-    .replace(/\{plan\}/g,s.plan||(p?p.nombre:"—"))
+    .replace(/\{dias\}/g,d===null?"—":(d<0?("hace "+cant(Math.abs(d),"día","días")):(d===0?"hoy":(d===1?"mañana":"en "+d+" días"))))
+    .replace(/\{plan\}/g,nombrePlan(s)||"—")
     .replace(/\{clases\}/g,rest===null?"sin tope":String(rest))
     .replace(/\{gimnasio\}/g,nombreGim());
 }
@@ -2479,7 +2492,6 @@ function pintarQuien(){
   [$("#who1"),$("#who2")].filter(Boolean).forEach(function(n){
     n.innerHTML="";n.appendChild(el("b",null,txt));
     if(mail)n.appendChild(el("div",null,mail));
-    if(!S.puedeEscribir)n.appendChild(el("div",null,"solo lectura"));
   });
 }
 $("#hoyTxt").textContent=new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
@@ -2520,6 +2532,7 @@ function aplicarPerfil(p){
   S.puedeEscribir=(rol==="admin"||rol==="staff");
   S.alumnoId=(p&&p.alumno_id)||null;
   if(!S.puedeEscribir&&S.alumnoId)miAlumno=S.alumnoId;
+  document.body.classList.toggle("es-personal",S.puedeEscribir);
   pintarQuien();construirNav();
   ir(vistaDelHash()||(S.puedeEscribir?"panel":"entrenar"));
 }
@@ -2555,7 +2568,12 @@ function salir(){
 }
 
 (function arrancar(){
-  if(!window.supabase||!window.BBOX_CONFIG||!BBOX_CONFIG.url||!BBOX_CONFIG.key){
+  if(!window.supabase){
+    avisoFalla("No se pudo cargar el sistema. Revisá tu conexión a internet y recargá la página.");
+    mostrarLogin("Sin conexión");
+    return;
+  }
+  if(!window.BBOX_CONFIG||!BBOX_CONFIG.url||!BBOX_CONFIG.key){
     avisoFalla("Falta la configuración de la base. Revisá js/config.js.");
     mostrarLogin("Configuración incompleta");
     return;

@@ -8,6 +8,13 @@
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#08090b">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Sistema de gestión y entrenamiento guiado de BBOXING">
+<meta property="og:title" content="BBOXING · Sistema de gestión">
+<meta property="og:description" content="Alumnos, puerta, caja, clases y entrenamiento guiado por voz.">
+<meta property="og:image" content="https://gonzagz13.github.io/BBOXING/cover.png">
 <meta name="apple-mobile-web-app-title" content="BBOXING">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -115,7 +122,13 @@ ul.clean{list-style:none;margin:0;padding:0}
       .kpi.alert{border-color:rgba(226,73,59,.45)}
       .kpi.alert .v{color:var(--bad)}
       .kpi.alert::after{background:linear-gradient(90deg,var(--bad),transparent)}
-      .venc li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+      .venc li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+      .venc li .grow{flex:1 1 150px;min-width:0}
+      @media(max-width:560px){
+        .venc li{row-gap:9px}
+        .venc li .pill{margin-left:auto}
+        .venc li .btn,.venc li .wsp{flex:1 1 40%;justify-content:center;text-align:center;padding-top:9px;padding-bottom:9px}
+      }
       .venc li:first-child{border-top:0}
       </style>
       <section class="view" id="v-panel">
@@ -171,7 +184,7 @@ ul.clean{list-style:none;margin:0;padding:0}
       .pad button{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:16px 0;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
       .pad button:active{background:var(--acc);border-color:var(--acc)}
       .dnibox{text-align:center;font-size:34px;font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:13px;margin:0 auto 14px;max-width:300px;min-height:66px}
-      .dnibox.ph{color:var(--dim);font-size:15px;letter-spacing:.02em;font-weight:600;line-height:38px}
+      .dnibox.ph{color:var(--dim);font-size:14px;letter-spacing:.01em;font-weight:600;line-height:1.35;display:flex;align-items:center;justify-content:center;padding:14px 18px}
       .verdict{border-radius:var(--r);padding:20px;text-align:center;margin-bottom:14px;border:1px solid var(--line)}
       .verdict.si{background:rgba(47,191,113,.12);border-color:rgba(47,191,113,.5)}
       .verdict.no{background:rgba(226,73,59,.12);border-color:rgba(226,73,59,.5)}
@@ -457,17 +470,17 @@ ul.clean{list-style:none;margin:0;padding:0}
       <!-- ============ AJUSTES ============ -->
       <section class="view" id="v-ajustes">
         <h1 style="font-size:22px;margin-bottom:14px">Ajustes</h1>
-        <div class="card">
+        <div class="card solo-personal">
           <div class="sec">Servicios y planes</div>
           <div id="listaPlanes"></div>
           <button class="btn g sm" id="btnNuevoPlan" style="margin-top:11px">+ Servicio</button>
         </div>
-        <div class="card">
+        <div class="card solo-personal">
           <div class="sec">Profesores y personal</div>
           <div id="listaProfes"></div>
           <button class="btn g sm" id="btnNuevoProfe" style="margin-top:11px">+ Persona</button>
         </div>
-        <div class="card">
+        <div class="card solo-personal">
           <div class="sec">Datos</div>
           <div id="avisoResp"></div>
           <button class="btn g sm wide" id="btnExport">Descargar respaldo completo</button>
@@ -482,8 +495,9 @@ ul.clean{list-style:none;margin:0;padding:0}
           <button class="btn g sm wide" id="btnImportar">Importar</button>
         </div>
         <div class="card">
-          <div class="sec">Estado del sistema</div>
-          <ul class="clean" id="diag" style="font-size:13px"></ul>
+          <div class="sec solo-personal">Estado del sistema</div>
+          <div class="sec solo-alumno">Mi sesión</div>
+          <ul class="clean solo-personal" id="diag" style="font-size:13px"></ul>
           <button class="btn g sm wide" id="btnPass" style="margin-top:12px">Cambiar mi contraseña</button>
           <button class="btn g sm wide" id="btnSalir" style="margin-top:9px">Cerrar sesión</button>
         </div>
@@ -659,6 +673,10 @@ h1,h2,h3,.kpi .v,.tot .v,.ring .t,.combo .big,.gname,.verdict .big,.hr,.gdose,.d
 .ej:hover{transform:translateY(-2px);border-color:#3b444f}
 .blq{background-image:linear-gradient(180deg,rgba(255,255,255,.02),transparent 60px)}
 .pill{letter-spacing:.015em}
+input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
+/* lo que es del personal no existe para el alumno */
+body:not(.es-personal) .solo-personal{display:none!important}
+body.es-personal .solo-alumno{display:none!important}
 /* teclas */
 kbd,.tecla{font-family:var(--fu);font-size:10.5px;font-weight:700;line-height:1;
  background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;
